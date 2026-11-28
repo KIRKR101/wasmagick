@@ -224,6 +224,7 @@ export class HistoryState {
 	// Non-reactive internal set tracking blob URLs pending revoke.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	private _urlsToRevoke: Set<string> = new Set();
+	private _generation = 0;
 
 	get canUndo(): boolean {
 		return this.pointer > 0;
@@ -262,18 +263,18 @@ export class HistoryState {
 
 	/** Reset history to a single Original entry. Called after a new file loads. */
 	async resetToOriginal(magick: MagickState): Promise<void> {
+		const generation = ++this._generation;
 		this.revokeAll();
+		this.entries = [];
+		this.pointer = -1;
 		if (!magick.originalImageUrl) {
-			this.entries = [];
-			this.pointer = -1;
 			return;
 		}
-		const blobUrl = await cloneBlobUrl(magick.originalImageUrl);
 		const entry: HistoryEntry = {
 			id: nextId++,
 			label: 'Original',
 			settings: snapSettings(magick.settings),
-			blobUrl,
+			blobUrl: '',
 			width: magick.originalWidth,
 			height: magick.originalHeight,
 			format: magick.originalImageFormat ?? 'original',
@@ -284,6 +285,11 @@ export class HistoryState {
 			saved: false,
 			statsMessage: 'Original'
 		};
+		entry.blobUrl = await cloneBlobUrl(magick.originalImageUrl);
+		if (generation !== this._generation) {
+			URL.revokeObjectURL(entry.blobUrl);
+			return;
+		}
 		this.entries = [entry];
 		this.pointer = 0;
 	}
@@ -294,34 +300,36 @@ export class HistoryState {
 	 */
 	async pushFromMagick(magick: MagickState, label: string): Promise<void> {
 		if (!magick.processedImageUrl) return;
-		const blobUrl = await cloneBlobUrl(magick.processedImageUrl);
-		const previewBlobUrl = magick.processedPreviewUrl
-			? await cloneBlobUrl(magick.processedPreviewUrl)
-			: undefined;
+		const generation = this._generation;
+		const sourceUrl = magick.processedImageUrl;
+		const previewUrl = magick.processedPreviewUrl;
 		const entry: HistoryEntry = {
 			id: nextId++,
 			label,
 			settings: snapSettings(magick.settings),
-			blobUrl,
-			previewBlobUrl,
+			blobUrl: '',
 			width: magick.processedWidth,
 			height: magick.processedHeight,
 			format: magick.processedImageFormat ?? magick.settings.imageFormat.toLowerCase(),
-			size: 0,
-			time: 0,
+			size: magick.processedImageSize,
+			time: magick.processedImageTime,
 			ts: Date.now(),
 			isOriginal: false,
 			saved: false,
 			statsMessage: magick.statsMessage
 		};
-		// Estimate size from the blob.
+		entry.blobUrl = await cloneBlobUrl(sourceUrl);
 		try {
-			const blob = await fetch(blobUrl).then((r) => r.blob());
-			entry.size = blob.size;
-		} catch {
-			// ignore
+			if (previewUrl) entry.previewBlobUrl = await cloneBlobUrl(previewUrl);
+		} catch (error) {
+			URL.revokeObjectURL(entry.blobUrl);
+			throw error;
 		}
-		entry.time = magick.processedImageTime;
+		if (generation !== this._generation) {
+			URL.revokeObjectURL(entry.blobUrl);
+			if (entry.previewBlobUrl) URL.revokeObjectURL(entry.previewBlobUrl);
+			return;
+		}
 
 		// Truncate redo branch.
 		if (this.pointer < this.entries.length - 1) {
@@ -427,6 +435,7 @@ export class HistoryState {
 	}
 
 	clear(): void {
+		this._generation++;
 		this.revokeAll();
 		this.entries = [];
 		this.pointer = -1;

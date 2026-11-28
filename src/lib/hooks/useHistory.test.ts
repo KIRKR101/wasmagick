@@ -46,6 +46,7 @@ function magick(patch: Partial<MagickState> = {}): MagickState {
 		processedImageUrl: 'blob:processed',
 		processedPreviewUrl: null,
 		processedImageFormat: 'webp',
+		processedImageSize: 5,
 		processedWidth: 50,
 		processedHeight: 40,
 		processedImageTime: 12,
@@ -160,5 +161,50 @@ describe('HistoryState target labels', () => {
 		expect(h.count).toBe(0);
 		expect(h.pointer).toBe(-1);
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+	});
+
+	it('discards a pending entry when history is cleared', async () => {
+		const h = new HistoryState();
+		const state = magick();
+		await h.resetToOriginal(state);
+		let resolveFetch!: (response: Response) => void;
+		vi.mocked(fetch).mockImplementationOnce(
+			() => new Promise<Response>((resolve) => (resolveFetch = resolve))
+		);
+		const pending = h.pushFromMagick(state, 'Processed');
+		h.clear();
+		resolveFetch(new Response(new Blob(['image'])));
+		await pending;
+		expect(h.count).toBe(0);
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:clone-2');
+	});
+
+	it('captures settings before asynchronously cloning the image', async () => {
+		const h = new HistoryState();
+		const state = magick();
+		await h.resetToOriginal(state);
+		let resolveFetch!: (response: Response) => void;
+		vi.mocked(fetch).mockImplementationOnce(
+			() => new Promise<Response>((resolve) => (resolveFetch = resolve))
+		);
+		const pending = h.pushFromMagick(state, 'Processed');
+		state.settings.brightness = [120];
+		resolveFetch(new Response(new Blob(['image'])));
+		await pending;
+		expect(h.current?.settings.brightness).toEqual([100]);
+	});
+
+	it('discards a pending original when history is cleared', async () => {
+		const h = new HistoryState();
+		let resolveFetch!: (response: Response) => void;
+		vi.mocked(fetch).mockImplementationOnce(
+			() => new Promise<Response>((resolve) => (resolveFetch = resolve))
+		);
+		const pending = h.resetToOriginal(magick());
+		h.clear();
+		resolveFetch(new Response(new Blob(['image'])));
+		await pending;
+		expect(h.count).toBe(0);
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:clone-1');
 	});
 });
