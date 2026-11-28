@@ -93,7 +93,7 @@ export const BUILTIN_PRESETS: BuiltInPreset[] = [
 	{
 		id: 'thumbnail',
 		name: 'Thumbnail',
-		description: '256×256 · WebP · q85',
+		description: 'Fits within 256×256 · WebP · q85',
 		patch: { resizeW: 256, resizeH: 256, imageFormat: 'WebP', quality: [85], stripMeta: true }
 	},
 	{
