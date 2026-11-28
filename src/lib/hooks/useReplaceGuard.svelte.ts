@@ -94,6 +94,14 @@ export function installClipboardPaste(
 	onReplace: (file: File) => Promise<void>
 ): void {
 	async function onPaste(e: ClipboardEvent) {
+		if (e.defaultPrevented) return;
+		const target = e.target;
+		if (
+			target instanceof HTMLElement &&
+			(target.isContentEditable || target.closest('input, textarea, [contenteditable="true"]'))
+		) {
+			return;
+		}
 		const items = e.clipboardData?.items;
 		if (!items) return;
 		for (const item of items) {
