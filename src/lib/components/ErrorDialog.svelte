@@ -104,7 +104,10 @@
 			class="fixed inset-0 isolate z-50 bg-black/5 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
 		/>
 		<DialogContent
-			class="fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-0 rounded-none border border-divider bg-chrome p-0 font-mono text-sm text-foreground duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
+			class="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 rounded-none border border-divider bg-chrome p-0 font-mono text-sm text-foreground duration-100 outline-none {(magick
+				.errorMessage?.length ?? 0) > 200
+				? 'sm:max-w-2xl'
+				: 'sm:max-w-md'} data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
 			showCloseButton={false}
 		>
 			<div
@@ -113,15 +116,15 @@
 				Error
 			</div>
 
-			<div class="editor-scroll max-h-[50vh] overflow-y-auto px-4 py-4">
+			<div class="editor-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4">
 				<p
-					class="text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground"
+					class="text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap text-foreground"
 					role="alert"
 				>
 					{magick.errorMessage || 'Unknown error'}
 				</p>
 				<p class="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-					Only include details you want to, but more info helps to debug.
+					If you report an issue, only include details you want to, but more info helps to debug.
 				</p>
 			</div>
 
