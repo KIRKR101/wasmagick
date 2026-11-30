@@ -156,8 +156,7 @@
 	}
 
 	function handleToggleSplit() {
-		viewport?.toggleSplitCompare();
-		splitMode = !splitMode;
+		splitMode = viewport?.toggleSplitCompare() ?? false;
 	}
 
 	function handleFitToScreen() {

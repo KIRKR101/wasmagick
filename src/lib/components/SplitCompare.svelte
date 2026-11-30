@@ -151,6 +151,10 @@
 	onpointerup={onPointerUp}
 	onpointercancel={onPointerUp}
 	onlostpointercapture={onPointerUp}
+	ontouchstart={(e) => e.stopPropagation()}
+	ontouchmove={(e) => e.stopPropagation()}
+	ontouchend={(e) => e.stopPropagation()}
+	ontouchcancel={(e) => e.stopPropagation()}
 	onkeydown={(e) => {
 		if (e.key === 'ArrowLeft') handlePct = Math.max(0, handlePct - 2);
 		else if (e.key === 'ArrowRight') handlePct = Math.min(100, handlePct + 2);

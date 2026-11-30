@@ -101,7 +101,7 @@
 			<button
 				onclick={onToggleSplitCompare}
 				disabled={!magick.processedImageUrl}
-				class="mobile-btn-sm {splitMode ? 'bg-muted/50 text-foreground' : ''}"
+				class="mobile-btn-sm split-compare-btn"
 				aria-label="Split compare"
 				aria-pressed={splitMode}
 			>

@@ -584,6 +584,10 @@ input[type='number'] {
 	color: var(--foreground);
 }
 
+.mobile-btn-sm.split-compare-btn[aria-pressed='true'] {
+	color: var(--foreground);
+}
+
 .mobile-btn-sm:disabled {
 	opacity: 0.35;
 	pointer-events: none;
