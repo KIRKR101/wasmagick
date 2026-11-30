@@ -28,6 +28,7 @@
 		onFitToScreen,
 		onCompareStart,
 		onCompareEnd,
+		onCompareCancel,
 		onToggleSplitCompare,
 		splitMode = false,
 		onClose,
@@ -47,6 +48,7 @@
 		onFitToScreen: () => void;
 		onCompareStart: () => void;
 		onCompareEnd: () => void;
+		onCompareCancel: () => void;
 		onToggleSplitCompare: () => void;
 		splitMode?: boolean;
 		onClose: () => void;
@@ -55,6 +57,14 @@
 
 	let canDownload = $derived(!!magick.processedImageUrl);
 	let canProcess = $derived(!!magick.sourceBytes && magick.wasmLoaded && !isLoading);
+	let comparePointerId: number | null = null;
+
+	function finishCompare(e: PointerEvent, cancelled = false) {
+		if (e.pointerId !== comparePointerId) return;
+		comparePointerId = null;
+		if (cancelled) onCompareCancel();
+		else onCompareEnd();
+	}
 </script>
 
 <div class="mobile-toolbar">
@@ -82,17 +92,18 @@
 		<div class="flex items-center gap-0">
 			<button
 				onpointerdown={(e) => {
+					if (!e.isPrimary || e.button !== 0) return;
 					e.preventDefault();
+					comparePointerId = e.pointerId;
+					e.currentTarget.setPointerCapture(e.pointerId);
 					onCompareStart();
 				}}
-				onpointerup={(e) => {
-					e.preventDefault();
-					onCompareEnd();
-				}}
-				onpointercancel={onCompareEnd}
-				onpointerleave={() => onCompareEnd()}
+				onpointerup={(e) => finishCompare(e)}
+				onpointercancel={(e) => finishCompare(e, true)}
+				onlostpointercapture={(e) => finishCompare(e, true)}
+				oncontextmenu={(e) => e.preventDefault()}
 				disabled={!magick.processedImageUrl}
-				class="mobile-btn-sm {isComparing ? 'bg-muted/50 text-foreground' : ''}"
+				class="mobile-btn-sm compare-btn"
 				aria-label="Hold to compare"
 				aria-pressed={isComparing}
 			>
@@ -101,7 +112,7 @@
 			<button
 				onclick={onToggleSplitCompare}
 				disabled={!magick.processedImageUrl}
-				class="mobile-btn-sm {splitMode ? 'bg-muted/50 text-foreground' : ''}"
+				class="mobile-btn-sm split-compare-btn"
 				aria-label="Split compare"
 				aria-pressed={splitMode}
 			>

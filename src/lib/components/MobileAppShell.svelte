@@ -154,10 +154,13 @@
 		viewport?.pressCompareUp();
 		isComparing = viewport?.isCompareActive() ?? false;
 	}
+	function handleCompareCancel() {
+		viewport?.endCompare();
+		isComparing = viewport?.isCompareActive() ?? false;
+	}
 
 	function handleToggleSplit() {
-		viewport?.toggleSplitCompare();
-		splitMode = !splitMode;
+		splitMode = viewport?.toggleSplitCompare() ?? false;
 	}
 
 	function handleFitToScreen() {
@@ -238,6 +241,7 @@
 				onFitToScreen={handleFitToScreen}
 				onCompareStart={handleCompareStart}
 				onCompareEnd={handleCompareEnd}
+				onCompareCancel={handleCompareCancel}
 				onToggleSplitCompare={handleToggleSplit}
 				{splitMode}
 				onClose={onCloseRequest}

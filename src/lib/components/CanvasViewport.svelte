@@ -574,6 +574,7 @@
 			splitMode = !splitMode;
 			if (splitMode && annotationPlacementActive) onAnnotationPlacementChange(false);
 		}
+		return splitMode && canSplit;
 	}
 	export function zoomToOneToOne() {
 		const { x, y } = getViewportCenter();
