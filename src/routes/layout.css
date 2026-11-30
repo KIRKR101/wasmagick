@@ -645,6 +645,11 @@ input[type='number'] {
 	background: var(--background);
 }
 
+/* The sheet receives focus on open; its controls provide their own focus rings. */
+.mobile-sheet:focus {
+	outline: none;
+}
+
 .mobile-tabs {
 	display: flex;
 	gap: 0;
