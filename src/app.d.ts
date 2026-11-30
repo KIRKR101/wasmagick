@@ -139,7 +139,10 @@ declare global {
 		getNativeFontMetrics(
 			payload: WasmagickNativeFontMetricsPayload
 		): Promise<WasmagickNativeFontMetrics>;
-		saveFile(payload: { name: string; data: Uint8Array<ArrayBuffer> }): Promise<'saved' | 'cancelled'>;
+		saveFile(payload: {
+			name: string;
+			data: Uint8Array<ArrayBuffer>;
+		}): Promise<'saved' | 'cancelled'>;
 		revealSavedFile(): void;
 		openImage(): Promise<void>;
 		setTheme(dark: boolean): void;
