@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import DownloadSimple from 'phosphor-svelte/lib/DownloadSimple';
-	import Globe from 'phosphor-svelte/lib/Globe';
+	import ArrowUpRight from 'phosphor-svelte/lib/ArrowUpRight';
 	import { resolveInitialTheme } from '$lib/theme';
-	import { setOpenEditorOnVisit } from '$lib/settings';
+	import { APP_VERSION, REPO_URL, setOpenEditorOnVisit } from '$lib/settings';
 
 	let platform = $state<'windows' | 'macos' | 'linux' | 'unknown'>('unknown');
 	let openEditorOnVisit = $state(false);
@@ -41,7 +41,21 @@
 	);
 </script>
 
-<div class="relative h-full overflow-x-clip overflow-y-auto bg-background">
+{#snippet footerLinks()}
+	<a
+		href={REPO_URL}
+		class="underline decoration-border underline-offset-4 transition-colors duration-75 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+		>GitHub</a
+	>
+	<a
+		href="{REPO_URL}/blob/main/LICENSE"
+		class="underline decoration-border underline-offset-4 transition-colors duration-75 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+		>MIT licence</a
+	>
+	<span>v{APP_VERSION}</span>
+{/snippet}
+
+<div class="relative flex h-full flex-col overflow-x-clip overflow-y-auto bg-background">
 	<div class="grid-bg" aria-hidden="true"></div>
 	<div class="grain-bg" aria-hidden="true"></div>
 	<div
@@ -51,90 +65,105 @@
 
 	<main
 		id="main"
-		class="relative z-10 mx-auto flex min-h-full w-full max-w-3xl flex-1 flex-col justify-center px-3 py-6 text-foreground sm:px-6 sm:py-16"
+		class="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pt-18 pb-8 text-foreground sm:justify-center sm:py-16"
 	>
-		<section class="relative sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border">
+		<section class="relative sm:overflow-hidden sm:rounded-lg sm:border sm:border-border">
 			<div class="hero-bg absolute inset-0 hidden sm:block" aria-hidden="true"></div>
 
 			<div
-				class="relative mx-auto my-2 w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card p-5 text-card-foreground shadow-xl sm:my-10 sm:rounded-2xl sm:p-10 sm:shadow-none"
+				class="relative mx-auto w-full max-w-xl sm:my-10 sm:overflow-hidden sm:rounded-md sm:border sm:border-border sm:bg-card sm:p-10 sm:text-card-foreground"
 			>
-				<div class="card-grain" aria-hidden="true"></div>
+				<div class="card-grain hidden sm:block" aria-hidden="true"></div>
 				<div class="relative z-10">
-					<section class="pb-6 text-left sm:pb-12">
-						<p
+					<section class="pb-9 text-left sm:pb-10">
+						<h1
 							class="-ml-[0.16em] font-mono text-4xl leading-none text-muted-foreground/30 sm:text-5xl"
 						>
-							[<span
+							<span class="inline-block scale-y-90 sm:scale-y-100">[</span><span
 								class="font-sans text-3xl leading-none tracking-tighter text-foreground sm:text-5xl"
 							>
 								WASMagick
-							</span>]
-						</p>
+							</span><span class="inline-block scale-y-90 sm:scale-y-100">]</span>
+						</h1>
 
 						<p
-							class="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base"
+							class="mt-4 max-w-[38ch] text-[15px] leading-relaxed text-muted-foreground sm:text-base"
 						>
 							Edit and convert images in your browser or on your desktop. Nothing leaves your
 							device.
 						</p>
 
-						<div
-							class="mt-4 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
-						>
-							<a
-								href={releasesUrl}
-								class="hidden h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-85 sm:inline-flex sm:h-10 dark:bg-white dark:text-black"
-							>
-								<DownloadSimple size={17} weight="bold" />
-								Download for {platformLabel}
-							</a>
+						<div class="mt-6">
+							<div class="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
+								<a
+									href="/editor"
+									class="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-sm border border-border/50 bg-[color-mix(in_oklch,var(--background)_98%,black)] px-4 text-sm font-normal text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:self-auto sm:rounded-md sm:border-transparent sm:bg-primary sm:font-medium sm:text-primary-foreground sm:hover:bg-primary sm:hover:opacity-85 sm:dark:bg-white sm:dark:text-black sm:dark:hover:bg-white"
+								>
+									<ArrowUpRight size={17} weight="regular" />
+									Open web app
+								</a>
 
-							<a
-								href="/editor"
-								class="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-85 sm:h-10 sm:border sm:border-border sm:bg-white sm:text-black sm:backdrop-blur-sm sm:hover:bg-muted sm:hover:opacity-100 dark:bg-white dark:text-black sm:dark:bg-secondary sm:dark:text-secondary-foreground sm:dark:hover:bg-muted"
+								<a
+									href={releasesUrl}
+									class="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-sm border border-border/50 bg-[color-mix(in_oklch,var(--background)_98%,black)] px-4 text-sm font-normal text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:self-auto sm:rounded-md sm:border-border sm:bg-white sm:font-medium sm:text-black sm:dark:bg-secondary sm:dark:text-secondary-foreground"
+								>
+									<DownloadSimple size={17} weight="bold" />
+									<span class="sm:hidden">View releases</span>
+									<span class="hidden sm:inline">Download for {platformLabel}</span>
+								</a>
+							</div>
+							<button
+								type="button"
+								onclick={changePreference}
+								class="mt-3 cursor-pointer text-left text-xs text-muted-foreground underline decoration-border underline-offset-4 transition-colors duration-75 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
 							>
-								<Globe size={17} weight="bold" />
-								Open web app
-							</a>
+								{openEditorOnVisit
+									? 'Editor will open next time. Undo'
+									: 'Skip this page next time'}
+							</button>
+							{#if preferenceError}<p class="mt-2 text-xs text-destructive" role="status">
+									Could not save this preference in your browser.
+								</p>{/if}
 						</div>
-						<button
-							type="button"
-							onclick={changePreference}
-							class="mt-3 cursor-pointer text-left text-xs text-muted-foreground underline decoration-border underline-offset-4 transition-colors duration-75 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-						>
-							{openEditorOnVisit ? 'Editor will open next time. Undo' : 'Skip this page next time'}
-						</button>
-						{#if preferenceError}<p class="mt-2 text-xs text-destructive" role="status">
-								Could not save this preference in your browser.
-							</p>{/if}
 					</section>
 
 					<section
-						class="grid divide-y divide-border border-y border-border"
+						class="grid divide-y divide-border/50 border-t border-border/50 sm:divide-border sm:border-border"
 						aria-label="WASMagick features"
 					>
-						<article class="grid gap-1 py-4 sm:grid-cols-[180px_1fr] sm:gap-8 sm:py-6">
-							<h2 class="text-sm font-semibold tracking-tight text-foreground">Private</h2>
+						<article
+							class="grid gap-1 py-[13px] sm:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] sm:gap-6 sm:py-6"
+						>
+							<h2 class="text-sm font-medium tracking-tight text-foreground sm:font-semibold">
+								Private
+							</h2>
 
-							<p class="max-w-prose text-sm leading-relaxed text-muted-foreground">
+							<p class="max-w-prose text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
 								Images are decoded, processed, and exported on your device and never sent to a
 								server. There are no accounts, cookies, or analytics.
 							</p>
 						</article>
 
-						<article class="grid gap-1 py-4 sm:grid-cols-[180px_1fr] sm:gap-8 sm:py-6">
-							<h2 class="text-sm font-semibold tracking-tight text-foreground">Fast</h2>
+						<article
+							class="grid gap-1 py-[13px] sm:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] sm:gap-6 sm:py-6"
+						>
+							<h2 class="text-sm font-medium tracking-tight text-foreground sm:font-semibold">
+								Fast
+							</h2>
 
-							<p class="max-w-prose text-sm leading-relaxed text-muted-foreground">
+							<p class="max-w-prose text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
 								Common operations run on libvips, built to be fast and light on memory.
 							</p>
 						</article>
 
-						<article class="grid gap-1 py-4 sm:grid-cols-[180px_1fr] sm:gap-8 sm:py-6">
-							<h2 class="text-sm font-semibold tracking-tight text-foreground">Any format</h2>
+						<article
+							class="grid gap-1 py-[13px] sm:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] sm:gap-6 sm:py-6"
+						>
+							<h2 class="text-sm font-medium tracking-tight text-foreground sm:font-semibold">
+								Any format
+							</h2>
 
-							<p class="max-w-prose text-sm leading-relaxed text-muted-foreground">
+							<p class="max-w-prose text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
 								Input 174
 								<button
 									type="button"
@@ -157,19 +186,35 @@
 							</p>
 						</article>
 
-						<article class="grid gap-1 py-4 sm:grid-cols-[180px_1fr] sm:gap-8 sm:py-6">
-							<h2 class="text-sm font-semibold tracking-tight text-foreground">Web and desktop</h2>
+						<article
+							class="grid gap-1 py-[13px] sm:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] sm:gap-6 sm:py-6"
+						>
+							<h2 class="text-sm font-medium tracking-tight text-foreground sm:font-semibold">
+								Web and desktop
+							</h2>
 
-							<p class="max-w-prose text-sm leading-relaxed text-muted-foreground">
+							<p class="max-w-prose text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
 								The web app processes through WebAssembly and works offline once loaded. The desktop
 								app uses native processing for Windows, macOS, and Linux.
 							</p>
 						</article>
 					</section>
+					<footer
+						class="mt-4 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:flex"
+						aria-label="Project information"
+					>
+						{@render footerLinks()}
+					</footer>
 				</div>
 			</div>
 		</section>
 	</main>
+	<footer
+		class="relative z-10 mx-auto flex w-full max-w-3xl shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-6 pb-6 text-xs text-muted-foreground sm:hidden"
+		aria-label="Project information"
+	>
+		{@render footerLinks()}
+	</footer>
 </div>
 
 <style>
@@ -246,5 +291,19 @@
 
 	:global(.dark) .card-grain {
 		opacity: 0.08;
+	}
+
+	@media (width < 40rem) {
+		.grid-bg {
+			background-position: 24px 0;
+		}
+
+		.grain-bg {
+			opacity: 0.16;
+		}
+
+		:global(.dark) .grain-bg {
+			opacity: 0.06;
+		}
 	}
 </style>
