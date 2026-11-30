@@ -97,7 +97,7 @@
 							<div class="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
 								<a
 									href="/editor"
-									class="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-sm border border-border/50 bg-[color-mix(in_oklch,var(--background)_98%,black)] px-4 text-sm font-normal text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:self-auto sm:rounded-md sm:border-transparent sm:bg-primary sm:font-medium sm:text-primary-foreground sm:hover:bg-primary sm:hover:opacity-85 sm:dark:bg-white sm:dark:text-black sm:dark:hover:bg-white"
+									class="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-sm border border-border/50 bg-[color-mix(in_oklch,var(--background)_98%,black)] px-4 text-sm font-normal text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:self-auto sm:rounded-md sm:border-transparent sm:bg-primary sm:font-medium sm:text-primary-foreground sm:hover:bg-primary sm:hover:opacity-85 max-sm:dark:border-transparent max-sm:dark:bg-neutral-300 max-sm:dark:text-black max-sm:dark:hover:bg-neutral-300 max-sm:dark:hover:opacity-85 sm:dark:bg-white sm:dark:text-black sm:dark:hover:bg-white"
 								>
 									<ArrowUpRight size={17} weight="regular" />
 									Open web app
@@ -105,7 +105,7 @@
 
 								<a
 									href={releasesUrl}
-									class="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-sm border border-border/50 bg-[color-mix(in_oklch,var(--background)_98%,black)] px-4 text-sm font-normal text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:self-auto sm:rounded-md sm:border-border sm:bg-white sm:font-medium sm:text-black sm:dark:bg-secondary sm:dark:text-secondary-foreground"
+									class="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-sm border border-border/50 bg-[color-mix(in_oklch,var(--background)_98%,black)] px-4 text-sm font-normal text-foreground transition-colors hover:bg-muted sm:h-10 sm:min-h-0 sm:self-auto sm:rounded-md sm:border-border sm:bg-white sm:font-medium sm:text-black max-sm:dark:border-border max-sm:dark:bg-secondary max-sm:dark:text-secondary-foreground sm:dark:bg-secondary sm:dark:text-secondary-foreground"
 								>
 									<DownloadSimple size={17} weight="bold" />
 									<span class="sm:hidden">View releases</span>
