@@ -88,11 +88,14 @@
 
 	// Drag state
 	let sheetRef = $state<HTMLDivElement | null>(null);
+	let footerRef = $state<HTMLDivElement | null>(null);
 	let returnFocusTo: HTMLElement | null = null;
 	let isDragging = $state(false);
 	let dragStartY = 0;
 	let dragStartTranslate = 0;
 	let currentTranslate = $state(0);
+	let dragHeight = 0;
+	let dragMaxHeight = 0;
 
 	const MIN_TRANSLATE = 0;
 
@@ -108,6 +111,7 @@
 			});
 			return () => {
 				cancelAnimationFrame(rafId);
+				isDragging = false;
 				returnFocusTo?.focus();
 			};
 		} else {
@@ -132,31 +136,44 @@
 	}
 
 	function onDragStart(e: PointerEvent) {
-		if (!e.isPrimary) return;
+		if (!e.isPrimary || e.button !== 0) return;
+		e.preventDefault();
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		isDragging = true;
 		dragStartY = e.clientY;
 		dragStartTranslate = currentTranslate;
+		dragHeight = currentTranslate;
+		dragMaxHeight = window.innerHeight * 0.88;
 		if (sheetRef) {
 			sheetRef.style.transition = 'none';
+			sheetRef.style.height = `${dragMaxHeight}px`;
+			sheetRef.style.transform = `translateY(${dragMaxHeight - dragHeight}px)`;
 		}
+		if (footerRef) footerRef.style.transform = `translateY(${dragHeight - dragMaxHeight}px)`;
 	}
 
 	function onDragMove(e: PointerEvent) {
 		if (!isDragging) return;
 		const delta = dragStartY - e.clientY;
 		const newTranslate = Math.max(MIN_TRANSLATE, dragStartTranslate + delta);
-		currentTranslate = Math.min(newTranslate, window.innerHeight * 0.88);
+		dragHeight = Math.min(newTranslate, dragMaxHeight);
+		const offset = dragMaxHeight - dragHeight;
+		if (sheetRef) sheetRef.style.transform = `translateY(${offset}px)`;
+		if (footerRef) footerRef.style.transform = `translateY(${-offset}px)`;
 	}
 
 	function onDragEnd() {
 		if (!isDragging) return;
 		isDragging = false;
-		currentTranslate = snapToNearest(currentTranslate);
-
 		if (sheetRef) {
+			sheetRef.style.height = `${dragHeight}px`;
+			sheetRef.style.transform = '';
+			if (footerRef) footerRef.style.transform = '';
+			void sheetRef.offsetHeight;
 			sheetRef.style.transition = '';
 		}
+		currentTranslate = snapToNearest(dragHeight);
+		if (sheetRef) sheetRef.style.height = `${currentTranslate}px`;
 		if (currentTranslate <= 10) {
 			onClose();
 		}
@@ -194,10 +211,10 @@
 	>
 		<h2 id="mobile-tools-title" class="sr-only">Image editing tools</h2>
 		<!-- Drag handle + explicit close (no backdrop in non-modal mode) -->
-		<div class="relative flex items-center justify-center pt-2.5 pb-1.5">
+		<div class="relative flex h-8 items-center justify-center">
 			<button
 				type="button"
-				class="flex cursor-grab touch-none items-center justify-center px-8 py-1 active:cursor-grabbing"
+				class="flex h-8 w-full cursor-grab touch-none items-center justify-center select-none active:cursor-grabbing"
 				onpointerdown={onDragStart}
 				onpointermove={onDragMove}
 				onpointerup={onDragEnd}
@@ -219,7 +236,7 @@
 			<button
 				type="button"
 				onclick={onClose}
-				class="mobile-btn-sm absolute top-0 right-1"
+				class="mobile-btn-sm absolute top-1/2 right-1 z-10 -translate-y-1/2"
 				aria-label="Close tools"
 			>
 				<X class="size-4" />
@@ -269,20 +286,17 @@
 		</div>
 
 		<!-- Bottom action bar -->
-		<div class="mobile-sheet-footer">
+		<div bind:this={footerRef} class="mobile-sheet-footer">
 			<button
 				onclick={onReset}
 				disabled={!anyDirty}
 				class="mobile-action-btn gap-1.5"
-				style="flex: none; padding: 0 12px;"
 				aria-label="Reset all edits"
 			>
 				<ArrowCounterClockwise class="size-4" />
 				<span>RESET</span>
 			</button>
-			<!-- Process / Cancel: a single flex:1 button (plus min-w-0 so ticking
-				time can't force it wider) so RESET/EXPORT never shift when the
-				label swaps or the timer ticks. -->
+			<!-- Equal-width actions keep RESET/EXPORT in place as processing time changes. -->
 			<button
 				onclick={magick.isLoading ? () => onCancel?.() : onProcess}
 				disabled={magick.isLoading ? !onCancel : !magick.wasmLoaded || !magick.sourceBytes}
@@ -300,7 +314,6 @@
 								: 'Process image'}
 			>
 				{#if magick.isLoading}
-					<X class="size-4" />
 					<span>CANCEL</span>
 					<span class="tabular-nums" aria-hidden="true">({magick.processingElapsedLabel})</span>
 				{:else}
