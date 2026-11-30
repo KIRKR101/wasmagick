@@ -118,7 +118,7 @@
 
 	<!-- Output preview -->
 	{#if magick.processedImageUrl}
-		<div class="border border-divider bg-transparent p-3">
+		<div class="mobile-section-card border border-divider bg-transparent p-3">
 			<div class="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
 				Result
 			</div>
@@ -149,7 +149,7 @@
 
 	<ToggleRow id="exp-show-exif" label="Show EXIF" chevron bind:checked={showExif} />
 	{#if showExif}
-		<div class="border border-divider bg-transparent p-3">
+		<div class="mobile-section-card border border-divider bg-transparent p-3">
 			<div class="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
 				EXIF
 			</div>

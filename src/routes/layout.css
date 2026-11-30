@@ -475,6 +475,10 @@ input[type='number'] {
 	box-shadow: none;
 	border: 1px solid var(--foreground);
 }
+.mobile-sheet-content .section-card,
+.mobile-sheet-content .mobile-section-card {
+	border-color: var(--divider);
+}
 
 /* ========================================
    MOBILE UI
@@ -514,7 +518,7 @@ input[type='number'] {
 .mobile-toolbar {
 	display: flex;
 	flex-direction: column;
-	border-top: 1px solid color-mix(in oklch, var(--foreground) 30%, transparent);
+	border-top: 1px solid var(--divider);
 	background: var(--chrome);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
@@ -628,7 +632,7 @@ input[type='number'] {
 	display: flex;
 	flex-direction: column;
 	background: var(--chrome);
-	border-top: 1px solid color-mix(in oklch, var(--foreground) 30%, transparent);
+	border-top: 1px solid var(--divider);
 	box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
 	transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 	will-change: height;
@@ -647,7 +651,6 @@ input[type='number'] {
 	overflow-y: hidden;
 	scrollbar-width: none;
 	-webkit-overflow-scrolling: touch;
-	border-bottom: 1px solid color-mix(in oklch, var(--foreground) 30%, transparent);
 	padding: 0 4px;
 	flex-shrink: 0;
 }
@@ -702,7 +705,7 @@ input[type='number'] {
 	display: flex;
 	gap: 8px;
 	padding: 12px 16px;
-	border-top: 1px solid color-mix(in oklch, var(--foreground) 30%, transparent);
+	border-top: 1px solid var(--divider);
 	flex-shrink: 0;
 	padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 }
@@ -723,7 +726,7 @@ input[type='number'] {
 		opacity var(--default-transition-duration);
 	-webkit-tap-highlight-color: transparent;
 	touch-action: manipulation;
-	border: 1px solid color-mix(in oklch, var(--foreground) 30%, transparent);
+	border: 0;
 	background: transparent;
 	border-radius: 0;
 }
