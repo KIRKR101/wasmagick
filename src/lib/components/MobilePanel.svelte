@@ -56,11 +56,16 @@
 		onAnnotationPlacementChange?: (active: boolean) => void;
 	} = $props();
 
-	const TABS: { id: EditorSection; label: string; dirty: () => boolean }[] = [
-		{ id: 'geometry', label: 'Geo', dirty: () => isGeoDirty(magick.settings) },
+	const TABS: { id: EditorSection; label: string; name?: string; dirty: () => boolean }[] = [
+		{ id: 'geometry', label: 'Geo', name: 'Geometry', dirty: () => isGeoDirty(magick.settings) },
 		{ id: 'color', label: 'Color', dirty: () => isColorDirty(magick.settings) },
-		{ id: 'filters', label: 'Fx', dirty: () => isFiltersDirty(magick.settings) },
-		{ id: 'annotate', label: 'Txt', dirty: () => isAnnotateDirty(magick.settings) },
+		{ id: 'filters', label: 'Fx', name: 'Filters', dirty: () => isFiltersDirty(magick.settings) },
+		{
+			id: 'annotate',
+			label: 'Txt',
+			name: 'Annotate',
+			dirty: () => isAnnotateDirty(magick.settings)
+		},
 		{ id: 'export', label: 'Export', dirty: () => isExportDirty(magick.settings) },
 		{ id: 'presets', label: 'Presets', dirty: () => false },
 		{ id: 'history', label: 'History', dirty: () => false }
@@ -158,26 +163,6 @@
 	function handleKeydown(e: KeyboardEvent) {
 		if (e.key === 'Escape' && open) {
 			onClose();
-		} else if (e.key === 'Tab' && open && sheetRef) {
-			const focusable = Array.from(
-				sheetRef.querySelectorAll<HTMLElement>(
-					'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
-				)
-			);
-			if (focusable.length === 0) {
-				e.preventDefault();
-				sheetRef.focus();
-				return;
-			}
-			const first = focusable[0];
-			const last = focusable[focusable.length - 1];
-			if (e.shiftKey && document.activeElement === first) {
-				e.preventDefault();
-				last.focus();
-			} else if (!e.shiftKey && document.activeElement === last) {
-				e.preventDefault();
-				first.focus();
-			}
 		}
 	}
 
@@ -202,22 +187,31 @@
 		class="mobile-sheet"
 		style="height: {currentTranslate}px"
 		role="dialog"
-		aria-modal="true"
 		aria-labelledby="mobile-tools-title"
 		tabindex="-1"
 	>
 		<h2 id="mobile-tools-title" class="sr-only">Image editing tools</h2>
 		<!-- Drag handle + explicit close (no backdrop in non-modal mode) -->
 		<div class="relative flex items-center justify-center pt-2.5 pb-1.5">
-			<div
+			<button
+				type="button"
 				class="flex cursor-grab touch-none items-center justify-center px-8 py-1 active:cursor-grabbing"
 				onpointerdown={onDragStart}
 				onpointermove={onDragMove}
 				onpointerup={onDragEnd}
-				aria-hidden="true"
+				aria-label="Resize tools panel. Use up and down arrow keys."
+				onkeydown={(e) => {
+					if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+					e.preventDefault();
+					const heights = [0.33, 0.5, 0.88].map((fraction) => window.innerHeight * fraction);
+					currentTranslate =
+						e.key === 'ArrowUp'
+							? (heights.find((height) => height > currentTranslate + 1) ?? heights[2])
+							: (heights.findLast((height) => height < currentTranslate - 1) ?? heights[0]);
+				}}
 			>
 				<div class="h-1 w-10 rounded-full bg-foreground/20"></div>
-			</div>
+			</button>
 			<button
 				type="button"
 				onclick={onClose}
@@ -237,10 +231,11 @@
 					onclick={() => setSection(tab.id)}
 					class="mobile-tab {activeSection === tab.id ? 'active' : ''}"
 					aria-pressed={activeSection === tab.id}
+					aria-label={`${tab.name ?? tab.label}${dirty ? ', modified' : ''}`}
 				>
 					{tab.label}
 					{#if dirty}
-						<span class="w-3 text-center text-xs text-muted-foreground/60" aria-label="Modified"
+						<span class="w-3 text-center text-xs text-muted-foreground/60" aria-hidden="true"
 							>^</span
 						>
 					{/if}
