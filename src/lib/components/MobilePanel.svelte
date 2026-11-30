@@ -132,6 +132,8 @@
 	}
 
 	function onDragStart(e: PointerEvent) {
+		if (!e.isPrimary) return;
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		isDragging = true;
 		dragStartY = e.clientY;
 		dragStartTranslate = currentTranslate;
@@ -199,6 +201,8 @@
 				onpointerdown={onDragStart}
 				onpointermove={onDragMove}
 				onpointerup={onDragEnd}
+				onpointercancel={onDragEnd}
+				onlostpointercapture={onDragEnd}
 				aria-label="Resize tools panel. Use up and down arrow keys."
 				onkeydown={(e) => {
 					if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;

@@ -85,8 +85,10 @@
 	}
 
 	function onHandlePointerDown(e: PointerEvent) {
+		if (!e.isPrimary) return;
 		e.preventDefault();
 		e.stopPropagation();
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		dragging = true;
 		handlePct = pctFromClientX(e.clientX);
 	}
@@ -100,8 +102,6 @@
 		dragging = false;
 	}
 </script>
-
-<svelte:window onpointermove={onPointerMove} onpointerup={onPointerUp} />
 
 <div bind:this={containerRef} class="pointer-events-none absolute inset-0 z-10 overflow-hidden">
 	<!-- Bottom: processed -->
@@ -136,9 +136,7 @@
 
 <!-- Handle line + grip -->
 <div
-	class="absolute inset-y-0 z-20 w-1 cursor-ew-resize bg-foreground/60 transition-colors hover:bg-foreground/90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none {dragging
-		? 'pointer-events-none bg-foreground'
-		: ''}"
+	class="absolute inset-y-0 z-20 w-11 -translate-x-1/2 cursor-ew-resize touch-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
 	style="left: {handlePct}%"
 	role="slider"
 	aria-label="Original and processed image split"
@@ -149,6 +147,10 @@
 	aria-valuetext={`${Math.round(handlePct)}% original, ${100 - Math.round(handlePct)}% processed`}
 	tabindex="0"
 	onpointerdown={onHandlePointerDown}
+	onpointermove={onPointerMove}
+	onpointerup={onPointerUp}
+	onpointercancel={onPointerUp}
+	onlostpointercapture={onPointerUp}
 	onkeydown={(e) => {
 		if (e.key === 'ArrowLeft') handlePct = Math.max(0, handlePct - 2);
 		else if (e.key === 'ArrowRight') handlePct = Math.min(100, handlePct + 2);
@@ -158,6 +160,11 @@
 		e.preventDefault();
 	}}
 >
+	<div
+		class="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 bg-foreground/60 {dragging
+			? 'bg-foreground'
+			: ''}"
+	></div>
 	<div
 		class="absolute top-1/2 left-1/2 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center border-2 border-foreground bg-chrome shadow-lg hover:border-foreground/80"
 	>
