@@ -518,6 +518,9 @@ input[type='number'] {
 	background: var(--chrome);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
 }
 
 .dark .mobile-toolbar {
@@ -584,6 +587,7 @@ input[type='number'] {
 	color: var(--foreground);
 }
 
+.mobile-btn-sm.compare-btn[aria-pressed='true'],
 .mobile-btn-sm.split-compare-btn[aria-pressed='true'] {
 	color: var(--foreground);
 }
