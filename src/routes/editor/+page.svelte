@@ -30,6 +30,7 @@
 	let activeSection = $state<EditorSection>('geometry');
 	let isMobile = $state(false);
 	let annotationPlacementActive = $state(false);
+	let savedSettingsSignature = $state<string | null>(null);
 	installClipboardPaste(guard, replaceImage);
 
 	$effect(() => {
@@ -66,8 +67,16 @@
 		isMobile = mql.matches;
 		const handler = (e: MediaQueryListEvent) => (isMobile = e.matches);
 		mql.addEventListener('change', handler);
+		const beforeUnload = (event: BeforeUnloadEvent) => {
+			if (window.wasmagick || !magick.sourceBytes) return;
+			if (!magick.hasUnsavedEdits && JSON.stringify(magick.settings) === savedSettingsSignature)
+				return;
+			event.preventDefault();
+		};
+		window.addEventListener('beforeunload', beforeUnload);
 		return () => {
 			mql.removeEventListener('change', handler);
+			window.removeEventListener('beforeunload', beforeUnload);
 			delete window.wasmagickSetDebug;
 		};
 	});
@@ -228,6 +237,7 @@
 		annotationPlacementActive = false;
 		const ok = await magick.setSourceFile(file);
 		if (ok) {
+			savedSettingsSignature = JSON.stringify(magick.settings);
 			history.clear();
 			await history.resetToOriginal(magick);
 			setTimeout(() => viewport?.fitImageToScreen(), 100);
@@ -239,14 +249,17 @@
 		annotationPlacementActive = false;
 		history.clear();
 		magick.clearSource();
+		savedSettingsSignature = null;
 	}
 
 	/** Download the processed result and mark it saved in history. */
 	async function downloadCurrent(): Promise<void> {
 		if (!magick.processedImageUrl) return;
 		const stale = magick.isStale;
+		const settingsAtSave = JSON.stringify(magick.settings);
 		const result = await magick.downloadImage();
 		if (result === 'saved') {
+			if (!stale) savedSettingsSignature = settingsAtSave;
 			history.markCurrentSaved();
 			if (window.wasmagick) {
 				showNotice(
