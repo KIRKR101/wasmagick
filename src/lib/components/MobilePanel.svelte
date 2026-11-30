@@ -99,14 +99,14 @@
 
 	const MIN_TRANSLATE = 0;
 
-	// Animate sheet in when opened. Default to 50vh so all operations are
+	// Animate sheet in when opened. Default to half the dynamic viewport so all operations are
 	// comfortable to reach, while the canvas stays visible behind the
 	// non-modal sheet.
 	$effect(() => {
 		if (open) {
 			returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			const rafId = requestAnimationFrame(() => {
-				currentTranslate = window.innerHeight * 0.5;
+				currentTranslate = document.body.clientHeight * 0.5;
 				sheetRef?.focus();
 			});
 			return () => {
@@ -120,7 +120,7 @@
 	});
 
 	function snapToNearest(y: number) {
-		const vh = window.innerHeight;
+		const vh = document.body.clientHeight;
 		const thirdHeight = vh * 0.33;
 		const halfHeight = vh * 0.5;
 		const maxHeight = vh * 0.88;
@@ -143,7 +143,7 @@
 		dragStartY = e.clientY;
 		dragStartTranslate = currentTranslate;
 		dragHeight = currentTranslate;
-		dragMaxHeight = window.innerHeight * 0.88;
+		dragMaxHeight = document.body.clientHeight * 0.88;
 		if (sheetRef) {
 			sheetRef.style.transition = 'none';
 			sheetRef.style.height = `${dragMaxHeight}px`;
@@ -185,6 +185,12 @@
 		}
 	}
 
+	function handleResize() {
+		if (open && !isDragging) {
+			currentTranslate = Math.min(currentTranslate, document.body.clientHeight * 0.88);
+		}
+	}
+
 	function scrollToTab(tabId: EditorSection) {
 		const el = tabsRef?.querySelector(`[data-tab="${tabId}"]`);
 		el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
@@ -196,7 +202,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown} onresize={handleResize} />
 
 {#if open}
 	<!-- Non-modal sheet: no backdrop so the canvas stays visible and interactive -->
@@ -224,7 +230,9 @@
 				onkeydown={(e) => {
 					if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
 					e.preventDefault();
-					const heights = [0.33, 0.5, 0.88].map((fraction) => window.innerHeight * fraction);
+					const heights = [0.33, 0.5, 0.88].map(
+						(fraction) => document.body.clientHeight * fraction
+					);
 					currentTranslate =
 						e.key === 'ArrowUp'
 							? (heights.find((height) => height > currentTranslate + 1) ?? heights[2])
