@@ -5,6 +5,7 @@
 	"desktopName": "wasmagick.desktop",
 	"description": "Client-side image editor powered by WebAssembly ImageMagick.",
 	"author": "WASMagick contributors",
+	"license": "MIT",
 	"type": "module",
 	"main": "electron/main.cjs",
 	"scripts": {
