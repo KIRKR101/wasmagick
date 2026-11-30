@@ -8,6 +8,7 @@
 		SelectTrigger
 	} from '$lib/components/ui/select/index.js';
 	import { Slider } from '$lib/components/ui/slider/index.js';
+	import { Switch } from '$lib/components/ui/switch/index.js';
 	import ToggleRow from '$lib/components/controls/ToggleRow.svelte';
 	import ArrowCounterClockwise from 'phosphor-svelte/lib/ArrowCounterClockwise';
 	import Desktop from 'phosphor-svelte/lib/Desktop';
@@ -28,9 +29,11 @@
 		formatOutputFilename,
 		getExportDefaults,
 		getFilenameTemplate,
+		getOpenEditorOnVisit,
 		getStorageUsage,
 		setExportDefaults,
 		setFilenameTemplate,
+		setOpenEditorOnVisit,
 		type ExportDefaults,
 		type StorageEntry
 	} from '$lib/settings';
@@ -44,6 +47,8 @@
 	const presets = new PresetsState();
 
 	let themeMode = $state<ThemeMode>('auto');
+	let openEditorOnVisit = $state(false);
+	let startupPreferenceError = $state(false);
 	let exportDefaults = $state<ExportDefaults>({
 		imageFormat: 'WebP',
 		quality: [85],
@@ -194,6 +199,7 @@
 
 	onMount(() => {
 		themeMode = getThemeMode();
+		openEditorOnVisit = getOpenEditorOnVisit();
 		exportDefaults = getExportDefaults();
 		filenameTemplate = getFilenameTemplate();
 		presets.load();
@@ -252,10 +258,10 @@
 		</button>
 	</div>
 
-	<!-- Appearance -->
+	<!-- Preferences -->
 	<section class="border border-divider p-2.5 sm:p-3">
 		<h3 class="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-			Appearance
+			Preferences
 		</h3>
 		<div class="grid grid-cols-3 gap-1" role="group" aria-label="Theme">
 			{#each themeOptions as option (option.id)}
@@ -273,6 +279,29 @@
 				</button>
 			{/each}
 		</div>
+		{#if !isElectron}
+			<div class="mt-3 flex items-center justify-between gap-4 border-t border-divider pt-3">
+				<label for="open-editor-on-visit" class="text-xs text-foreground"
+					>Open editor on visiting the site</label
+				>
+				<Switch
+					id="open-editor-on-visit"
+					size="sm"
+					checked={openEditorOnVisit}
+					onCheckedChange={(checked) => {
+						if (setOpenEditorOnVisit(checked)) {
+							openEditorOnVisit = checked;
+							startupPreferenceError = false;
+						} else {
+							startupPreferenceError = true;
+						}
+					}}
+				/>
+			</div>
+			{#if startupPreferenceError}<p class="mt-2 text-xs text-destructive" role="status">
+					Could not save this preference in your browser.
+				</p>{/if}
+		{/if}
 	</section>
 
 	<!-- Export defaults -->

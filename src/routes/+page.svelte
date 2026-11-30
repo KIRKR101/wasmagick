@@ -3,20 +3,32 @@
 	import DownloadSimple from 'phosphor-svelte/lib/DownloadSimple';
 	import Globe from 'phosphor-svelte/lib/Globe';
 	import { resolveInitialTheme } from '$lib/theme';
+	import { setOpenEditorOnVisit } from '$lib/settings';
 
 	let platform = $state<'windows' | 'macos' | 'linux' | 'unknown'>('unknown');
+	let openEditorOnVisit = $state(false);
+	let preferenceError = $state(false);
 
 	const releasesUrl = 'https://github.com/KIRKR101/wasmagick/releases/latest';
 
 	onMount(() => {
 		resolveInitialTheme();
-
 		const ua = navigator.userAgent.toLowerCase();
 
 		if (ua.includes('windows')) platform = 'windows';
 		else if (ua.includes('mac')) platform = 'macos';
 		else if (ua.includes('linux')) platform = 'linux';
 	});
+
+	function changePreference() {
+		const next = !openEditorOnVisit;
+		if (setOpenEditorOnVisit(next)) {
+			openEditorOnVisit = next;
+			preferenceError = false;
+		} else {
+			preferenceError = true;
+		}
+	}
 
 	const platformLabel = $derived(
 		platform === 'windows'
@@ -86,6 +98,16 @@
 								Open web app
 							</a>
 						</div>
+						<button
+							type="button"
+							onclick={changePreference}
+							class="mt-3 cursor-pointer text-left text-xs text-muted-foreground underline decoration-border underline-offset-4 transition-colors duration-75 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+						>
+							{openEditorOnVisit ? 'Editor will open next time. Undo' : 'Skip this page next time'}
+						</button>
+						{#if preferenceError}<p class="mt-2 text-xs text-destructive" role="status">
+								Could not save this preference in your browser.
+							</p>{/if}
 					</section>
 
 					<section

@@ -2,6 +2,20 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
+		<script>
+			// Redirect before the landing page can paint or load its application bundle.
+			try {
+				if (
+					window.location.pathname === '/' &&
+					!window.wasmagick &&
+					localStorage.getItem('wasmagick.open-editor-on-visit') === 'true'
+				) {
+					window.location.replace('/editor');
+				}
+			} catch {
+				// Storage may be unavailable; leave the landing page accessible.
+			}
+		</script>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta
 			name="description"

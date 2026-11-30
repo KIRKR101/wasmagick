@@ -22,6 +22,23 @@ export const REPO_URL = 'https://github.com/KIRKR101/wasmagick';
 
 const FILENAME_KEY = 'wasmagick.filename-template';
 const EXPORT_DEFAULTS_KEY = 'wasmagick-settings';
+const OPEN_EDITOR_KEY = 'wasmagick.open-editor-on-visit';
+
+/** Whether visiting the home page should open the web editor directly. */
+export function getOpenEditorOnVisit(): boolean {
+	return readStorage(OPEN_EDITOR_KEY) === 'true';
+}
+
+/** Returns false if the browser cannot save the preference. */
+export function setOpenEditorOnVisit(enabled: boolean): boolean {
+	try {
+		if (enabled) localStorage.setItem(OPEN_EDITOR_KEY, 'true');
+		else localStorage.removeItem(OPEN_EDITOR_KEY);
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 export const DEFAULT_FILENAME_TEMPLATE = '{name}-edited.{ext}';
 
