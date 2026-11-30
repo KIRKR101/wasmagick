@@ -389,12 +389,12 @@ function registerIpc() {
 			defaultPath,
 			filters: [{ name: 'Image', extensions: [ext] }]
 		});
-		if (result.canceled || !result.filePath) return false;
+		if (result.canceled || !result.filePath) return 'cancelled';
 
 		await fs.promises.writeFile(result.filePath, payload.data);
 		lastSavedPath = result.filePath;
 		trackOpenedFile(result.filePath);
-		return true;
+		return 'saved';
 	});
 
 	ipcMain.on('file:reveal-saved', () => {

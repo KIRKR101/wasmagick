@@ -2293,19 +2293,19 @@ export class MagickState {
 		this.processedImageDelta = sizeChangeStr;
 	}
 
-	async downloadImage(): Promise<boolean> {
-		if (!this.processedImageUrl || !this.processedImageName) return false;
+	async downloadImage(): Promise<'saved' | 'cancelled' | 'failed'> {
+		if (!this.processedImageUrl || !this.processedImageName) return 'failed';
 
 		if (window.wasmagick) {
 			try {
 				const response = await fetch(this.processedImageUrl);
 				const data = new Uint8Array(await response.arrayBuffer());
-				const saved = await window.wasmagick.saveFile({ name: this.processedImageName, data });
-				if (saved) this.hasUnsavedEdits = false;
-				return saved;
+				const result = await window.wasmagick.saveFile({ name: this.processedImageName, data });
+				if (result === 'saved') this.hasUnsavedEdits = false;
+				return result;
 			} catch (err) {
 				console.error('Export failed:', err);
-				return false;
+				return 'failed';
 			}
 		}
 
@@ -2316,7 +2316,7 @@ export class MagickState {
 		a.click();
 		document.body.removeChild(a);
 		this.hasUnsavedEdits = false;
-		return true;
+		return 'saved';
 	}
 }
 

@@ -245,8 +245,8 @@
 	async function downloadCurrent(): Promise<void> {
 		if (!magick.processedImageUrl) return;
 		const stale = magick.isStale;
-		const saved = await magick.downloadImage();
-		if (saved) {
+		const result = await magick.downloadImage();
+		if (result === 'saved') {
 			history.markCurrentSaved();
 			if (window.wasmagick) {
 				showNotice(
@@ -257,7 +257,7 @@
 			} else {
 				showNotice(stale ? 'Exported last preview, settings changed' : 'Image exported');
 			}
-		} else {
+		} else if (result === 'failed') {
 			showNotice('Could not save image');
 		}
 	}
