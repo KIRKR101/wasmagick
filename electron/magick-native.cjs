@@ -405,9 +405,7 @@ function spawnEnv(magickBin) {
 	if (!env.MAGICK_HOME) env.MAGICK_HOME = bundleRoot;
 	const bundleLibDir = path.join(bundleRoot, 'lib');
 	if (process.platform === 'darwin' && fs.existsSync(bundleLibDir)) {
-		// Homebrew's ImageMagick modules and the copied binary can otherwise
-		// load two libomp instances through different dependency paths.
-		env.KMP_DUPLICATE_LIB_OK = 'TRUE';
+		// Keep ImageMagick modules and copied dylibs on the bundled OpenMP runtime.
 		env.DYLD_LIBRARY_PATH = [bundleLibDir, env.DYLD_LIBRARY_PATH]
 			.filter(Boolean)
 			.join(path.delimiter);

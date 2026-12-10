@@ -13,7 +13,7 @@
 **Coverage: 24.7% (53/215)**
 
 > Counts are unique names, tallied against the `IMagickImage` interface in
-> magick-wasm 0.0.46. `MagickImage.create()` is the only listed entry that lives
+> magick-wasm 0.0.47. `MagickImage.create()` is the only listed entry that lives
 > on the class rather than the interface.
 
 ---
@@ -270,7 +270,7 @@
 | `haldClut()`      | `(image: IMagickImage, channels?: Channels): void`              | Apply a Hald colour lookup table image to the image.                                                                                                                                                                                                                                                                                                                                                        |
 | `kmeans()`        | `(settings: KmeansSettings): void`                              | Reduce colours with k-means clustering (`KmeansSettings`: colour count, max iterations, tolerance, optional seed colours).                                                                                                                                                                                                                                                                                  |
 | `orderedDither()` | `(thresholdMap: string, channels?: Channels): void`             | Apply ordered dithering with a named threshold map (e.g. `checks`, `o4x4`, `o8x8`).                                                                                                                                                                                                                                                                                                                         |
-| `posterize()`     | `(levels: number, dither?: boolean, channels?: Channels): void` | Reduce each channel to `levels` evenly spaced steps, producing a fixed `levels³` palette rather than an adaptive one. The `dither` flag is passed straight through as ImageMagick's `DitherMethod` enum, so `true` selects `NoDitherMethod` (no dithering) and `false` selects the undefined (Floyd–Steinberg) default — the opposite of the parameter name. Dithering only applies when `1 < levels < 17`. |
+| `posterize()`     | `(levels: number, method?: DitherMethod, channels?: Channels): void` | Reduce each channel to `levels` evenly spaced steps, producing a fixed `levels³` palette rather than an adaptive one. Uses `DitherMethod.No` when dithering is off and `DitherMethod.FloydSteinberg` when it is on. Dithering only applies when `1 < levels < 17`. |
 
 ---
 
@@ -396,7 +396,7 @@ The processing order in both pipelines is:
 ## Notes
 
 - The `MagickImage` methods added in magick-wasm 0.0.46 are all listed in the NOT USED tables, even where no UI is planned, so the coverage table stays complete. `emboss()` is new in 0.0.46 but was missing from that release's notes; `transparent()` predates 0.0.46 and is still unlisted.
-- `posterize()`'s `dither` argument is passed straight through as ImageMagick's `DitherMethod` enum, which inverts its meaning: `true` → `NoDitherMethod` (no dithering), `false` → the undefined (Floyd–Steinberg) default. It is also ignored outside `1 < levels < 17`, and `levels < 2` produces an all-black image.
+- magick-wasm 0.0.47 corrected `posterize()` to accept a `DitherMethod`. WASMagick maps its dither toggle to `FloydSteinberg` or `No`; ImageMagick ignores dithering outside `1 < levels < 17`, and `levels < 2` produces an all-black image.
 - `annotate()` method exists in the interface but WASMagick uses the `Drawables` API (`draws.draw(image)`) for text annotation instead, which offers more control over font, gravity, affine transforms, and stroke.
 - The `draw()` method on `MagickImage` exists but is not called directly; the `Drawables` class manages the drawing pipeline.
 - The `read()` method on `MagickImage` is not called directly; the `ImageMagick.readCollection()` static method is used instead, so multi-image inputs (animated GIF/WebP frames, TIFF pages, PSD layers) process every frame rather than just the first. Disposal-based animations (GIF/WebP) are coalesced to full frames before geometry, mirroring the native CLI's `-coalesce` for those inputs.

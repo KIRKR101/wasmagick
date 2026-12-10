@@ -489,6 +489,14 @@ describe('Filter / Effect operations', () => {
 		});
 	});
 
+	it('posterize with dither', () => {
+		testAllSources('posterize-dither', '{base}.png', {
+			posterizeEnabled: true,
+			posterizeLevels: [4],
+			posterizeDither: true
+		});
+	});
+
 	it('ordered dither checks', () => {
 		// The WASM and CLI threshold-map builds differ slightly in pattern phase.
 		testAllSources(

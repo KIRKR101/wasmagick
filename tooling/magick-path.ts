@@ -44,6 +44,9 @@ export function magickEnvironment(): NodeJS.ProcessEnv {
 	];
 	const env: NodeJS.ProcessEnv = { ...process.env };
 	const libDir = path.join(slugDir, 'lib');
+	if (process.platform === 'darwin' && existsSync(libDir)) {
+		env.DYLD_LIBRARY_PATH = [libDir, env.DYLD_LIBRARY_PATH].filter(Boolean).join(delimiter);
+	}
 	if (process.platform === 'linux' && existsSync(libDir)) {
 		env.LD_LIBRARY_PATH = [libDir, env.LD_LIBRARY_PATH].filter(Boolean).join(delimiter);
 	}

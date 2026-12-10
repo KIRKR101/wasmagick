@@ -1,9 +1,10 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { magickCommand } from '../../tooling/magick-path';
+import { magickCommand, magickEnvironment } from '../../tooling/magick-path';
 
 const MAGICK = magickCommand();
+const MAGICK_ENV = magickEnvironment();
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 const SOURCE_DIR = path.join(REPO_ROOT, 'test/fixtures/source');
 const GOLDEN_DIR = path.join(REPO_ROOT, 'test/fixtures/golden');
@@ -25,7 +26,8 @@ function runMagick(args: string[]) {
 	try {
 		execSync(`"${MAGICK}" ${args.map((a) => `"${a}"`).join(' ')}`, {
 			stdio: 'pipe',
-			encoding: 'utf-8'
+			encoding: 'utf-8',
+			env: MAGICK_ENV
 		});
 	} catch (e: unknown) {
 		const stderr =
@@ -287,6 +289,9 @@ genAllSources('equalize', ['-equalize'], '{base}.png');
 // -- POSTERIZE --
 console.log('-- posterize --');
 genAllSources('posterize', ['+dither', '-posterize', '4'], '{base}.png');
+
+console.log('-- posterize with dither --');
+genAllSources('posterize-dither', ['-dither', 'FloydSteinberg', '-posterize', '4'], '{base}.png');
 
 // -- ORDERED DITHER --
 console.log('-- ordered-dither-checks --');

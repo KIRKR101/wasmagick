@@ -582,7 +582,10 @@ export function processImageSync(
 			}
 
 			if (settings.posterizeEnabled) {
-				image.posterize(settings.posterizeLevels[0], !settings.posterizeDither);
+				image.posterize(
+					settings.posterizeLevels[0],
+					settings.posterizeDither ? DitherMethod.FloydSteinberg : DitherMethod.No
+				);
 			}
 			if (settings.orderedDitherMap !== 'Off') image.orderedDither(settings.orderedDitherMap);
 

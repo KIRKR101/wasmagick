@@ -34,12 +34,12 @@ import { join, dirname, basename, delimiter } from 'node:path';
 import { tmpdir } from 'node:os';
 import { describeRawCapability, isRawCapable } from './raw-support.js';
 
-const IM_VERSION = '7.1.2-35';
+const IM_VERSION = '7.1.2-37';
 const TOOL_DIR = join(import.meta.dirname, 'imagemagick');
 const WEBP_VERSION = '1.6.0';
 const WEBP_DIR = join(import.meta.dirname, 'webp');
 
-const LINUX_APPIMAGE = `ImageMagick-${IM_VERSION}-gcc-x86_64.AppImage`;
+const LINUX_APPIMAGE = `ImageMagick-${IM_VERSION}-x86_64.AppImage`;
 const LINUX_URL = `https://github.com/ImageMagick/ImageMagick/releases/download/${IM_VERSION}/${LINUX_APPIMAGE}`;
 
 const WIN_ARCHIVE = `ImageMagick-${IM_VERSION}-portable-Q16-x64.7z`;
