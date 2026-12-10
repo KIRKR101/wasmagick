@@ -582,6 +582,9 @@ export function processImageSync(
 			}
 
 			if (settings.posterizeEnabled) {
+				// The Q8 WASM and Q16-HDRI native builds can produce visibly different
+				// Floyd-Steinberg patterns. Both outputs are accepted; parity tests
+				// compare local color averages rather than individual dithered pixels.
 				image.posterize(
 					settings.posterizeLevels[0],
 					settings.posterizeDither ? DitherMethod.FloydSteinberg : DitherMethod.No

@@ -490,11 +490,54 @@ describe('Filter / Effect operations', () => {
 	});
 
 	it('posterize with dither', () => {
-		testAllSources('posterize-dither', '{base}.png', {
-			posterizeEnabled: true,
-			posterizeLevels: [4],
-			posterizeDither: true
-		});
+		for (const src of SOURCE_FILES) {
+			const input = readSource(src);
+			const settings = {
+				...baseSettings(),
+				posterizeEnabled: true,
+				posterizeLevels: [4] as [number]
+			};
+			const dithered = PNG.sync.read(
+				Buffer.from(processImageSync(input, { ...settings, posterizeDither: true }).data)
+			);
+			const plain = PNG.sync.read(
+				Buffer.from(processImageSync(input, { ...settings, posterizeDither: false }).data)
+			);
+			const golden = PNG.sync.read(
+				fs.readFileSync(goldenPath('posterize-dither', `${path.parse(src).name}.png`))
+			);
+
+			expect([dithered.width, dithered.height], src).toEqual([golden.width, golden.height]);
+			let changedPixels = 0;
+			let invalidChannels = 0;
+			for (let i = 0; i < dithered.data.length; i += 4) {
+				for (let channel = 0; channel < 3; channel++) {
+					if (dithered.data[i + channel] % 85 !== 0) invalidChannels++;
+				}
+				if (dithered.data.subarray(i, i + 3).some((value, c) => value !== plain.data[i + c]))
+					changedPixels++;
+			}
+			expect(invalidChannels, `${src}: invalid color levels`).toBe(0);
+			expect(changedPixels, `${src}: dithering made no RGB changes`).toBeGreaterThan(0);
+
+			// Q8 WASM and the Q16-HDRI native build produce different dither patterns.
+			// Compare local RGB averages instead of requiring the dots to coincide.
+			let totalDifference = 0;
+			for (let y = 0; y < golden.height; y += 10) {
+				for (let x = 0; x < golden.width; x += 10) {
+					const sums = [0, 0, 0];
+					for (let row = y; row < Math.min(y + 10, golden.height); row++) {
+						for (let col = x; col < Math.min(x + 10, golden.width); col++) {
+							const i = (row * golden.width + col) * 4;
+							for (let c = 0; c < 3; c++) sums[c] += dithered.data[i + c] - golden.data[i + c];
+						}
+					}
+					totalDifference += sums.reduce((sum, value) => sum + Math.abs(value), 0);
+				}
+			}
+			const meanDifference = totalDifference / (golden.width * golden.height * 3);
+			expect(meanDifference, `${src}: local average RGB difference`).toBeLessThan(5);
+		}
 	});
 
 	it('ordered dither checks', () => {
