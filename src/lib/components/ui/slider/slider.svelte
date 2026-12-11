@@ -10,6 +10,8 @@
 		class: className,
 		...restProps
 	}: WithoutChildrenOrChild<SliderPrimitive.RootProps> & { label: string } = $props();
+
+	let pointerInteraction = $state(false);
 </script>
 
 <!--
@@ -21,6 +23,9 @@ get along, so we shut typescript up by casting `value` to `never`.
 	bind:value={value as never}
 	data-slot="slider"
 	{orientation}
+	onpointerdowncapture={() => (pointerInteraction = true)}
+	onkeydowncapture={() => (pointerInteraction = false)}
+	onfocusout={() => (pointerInteraction = false)}
 	class={cn(
 		'group relative flex w-full cursor-pointer touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col',
 		className
@@ -45,7 +50,11 @@ get along, so we shut typescript up by casting `value` to `never`.
 				data-slot="slider-thumb"
 				index={thumb.index}
 				aria-label={label}
-				class="relative block size-2.5 shrink-0 cursor-grab border border-primary bg-background transition-colors select-none group-hover:bg-primary after:absolute after:-inset-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-active:cursor-grabbing data-active:bg-primary"
+				class={cn(
+					'relative block size-2.5 shrink-0 cursor-grab border border-primary bg-background transition-colors select-none group-hover:bg-primary after:absolute after:-inset-3 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-active:cursor-grabbing data-active:bg-primary',
+					!pointerInteraction &&
+						'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+				)}
 			/>
 		{/each}
 	{/snippet}
