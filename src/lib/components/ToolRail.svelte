@@ -318,7 +318,7 @@
 					item.id
 						? 'font-semibold text-foreground'
 						: 'text-muted-foreground'}"
-					aria-label="{item.label} ({altModifier}+{item.shortcut})"
+					aria-label={`${item.label} (${altModifier}+${item.shortcut})${item.dirty ? ', modified' : ''}`}
 					aria-pressed={activeSection === item.id}
 				>
 					<span class="inline-flex items-center gap-1.5 truncate"
@@ -326,20 +326,6 @@
 							>{item.label}</span
 						></span
 					>
-					<div class="flex shrink-0 items-center gap-1">
-						<span
-							class="w-3 text-center text-xs text-muted-foreground/60 {item.dirty
-								? ''
-								: 'invisible'}"
-							aria-hidden={item.dirty ? undefined : true}>^</span
-						>
-						{#if summary}
-							<span
-								class="block max-w-24 truncate text-[11px] font-normal text-muted-foreground normal-case hover:text-foreground"
-								aria-hidden="true">{summary}</span
-							>
-						{/if}
-					</div>
 				</button>
 			</HoverTooltip>
 		{/each}
