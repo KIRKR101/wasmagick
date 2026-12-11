@@ -850,10 +850,9 @@
 						<div class="absolute inset-0 animate-spin rounded-full border-2 border-t-primary"></div>
 					</div>
 				</div>
-				<h3 class="mb-1 font-mono text-xs font-semibold tracking-wider text-foreground uppercase">
+				<h3 class="font-mono text-xs font-semibold tracking-wider text-foreground">
 					Initializing Image Engine
 				</h3>
-				<p class="font-mono text-[11px]">Loading ImageMagick…</p>
 			</div>
 		{:else if showPlaceholder}
 			<FileDropzone {onBrowse} {onPaste} />
