@@ -44,5 +44,5 @@
 			{display}{suffix}
 		</button>
 	</div>
-	<Slider type="multiple" bind:value {min} {max} {step} {disabled} />
+	<Slider {label} type="multiple" bind:value {min} {max} {step} {disabled} />
 </div>

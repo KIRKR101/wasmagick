@@ -272,6 +272,7 @@
 						</span>
 					</div>
 					<Slider
+						label="Quality"
 						type="multiple"
 						bind:value={magick.settings.quality}
 						min={1}

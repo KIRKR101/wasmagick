@@ -94,6 +94,7 @@
 					</div>
 					<div class="flex h-9 items-center">
 						<Slider
+							label="Quality"
 							type="multiple"
 							bind:value={magick.settings.quality}
 							min={1}

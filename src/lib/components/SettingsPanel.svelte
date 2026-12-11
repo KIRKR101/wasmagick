@@ -343,7 +343,14 @@
 					>
 				</div>
 				<div class="flex h-8 items-center">
-					<Slider type="multiple" bind:value={exportDefaults.quality} min={1} max={100} step={1} />
+					<Slider
+						label="Default quality"
+						type="multiple"
+						bind:value={exportDefaults.quality}
+						min={1}
+						max={100}
+						step={1}
+					/>
 				</div>
 			</div>
 		</div>

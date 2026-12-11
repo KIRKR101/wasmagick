@@ -6,9 +6,10 @@
 		ref = $bindable(null),
 		value = $bindable([0]),
 		orientation = 'horizontal',
+		label,
 		class: className,
 		...restProps
-	}: WithoutChildrenOrChild<SliderPrimitive.RootProps> = $props();
+	}: WithoutChildrenOrChild<SliderPrimitive.RootProps> & { label: string } = $props();
 </script>
 
 <!--
@@ -39,10 +40,11 @@ get along, so we shut typescript up by casting `value` to `never`.
 				class={cn('absolute bg-primary select-none data-horizontal:h-full data-vertical:w-full')}
 			/>
 		</span>
-		{#each thumbItems as thumb (thumb)}
+		{#each thumbItems as thumb (thumb.index)}
 			<SliderPrimitive.Thumb
 				data-slot="slider-thumb"
 				index={thumb.index}
+				aria-label={label}
 				class="relative block size-2.5 shrink-0 cursor-grab border border-primary bg-background transition-colors select-none group-hover:bg-primary after:absolute after:-inset-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 data-active:cursor-grabbing data-active:bg-primary"
 			/>
 		{/each}

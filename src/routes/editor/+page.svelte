@@ -341,37 +341,37 @@
 		} else if (cmdOrCtrl && e.key === '-') {
 			e.preventDefault();
 			viewport?.zoomOut();
-		} else if (!cmdOrCtrl && (e.key === 'b' || e.key === 'B')) {
+		} else if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'b' || e.key === 'B')) {
 			e.preventDefault();
 			if (magick.processedImageUrl) viewport?.toggleSplitCompare();
 			else showNotice('Process an image first to compare');
-		} else if (!cmdOrCtrl && (e.key === 'v' || e.key === 'V')) {
+		} else if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'v' || e.key === 'V')) {
 			// Paste shortcut hint: the global paste listener handles actual paste.
 			// 'V' alone triggers the file picker as an upload shortcut.
 			e.preventDefault();
 			document.querySelector<HTMLInputElement>('input[type=file]')?.click();
-		} else if (e.altKey && (e.key === 'c' || e.key === 'C')) {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC') {
 			e.preventDefault();
 			magick.toggleCropMode();
-		} else if (e.altKey && e.key === '1') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit1') {
 			e.preventDefault();
 			activeSection = 'geometry';
-		} else if (e.altKey && e.key === '2') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit2') {
 			e.preventDefault();
 			activeSection = 'color';
-		} else if (e.altKey && e.key === '3') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit3') {
 			e.preventDefault();
 			activeSection = 'filters';
-		} else if (e.altKey && e.key === '4') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit4') {
 			e.preventDefault();
 			activeSection = 'annotate';
-		} else if (e.altKey && e.key === '5') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit5') {
 			e.preventDefault();
 			activeSection = 'export';
-		} else if (e.altKey && e.key === '6') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit6') {
 			e.preventDefault();
 			activeSection = 'presets';
-		} else if (e.altKey && e.key === '7') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit7') {
 			e.preventDefault();
 			activeSection = 'history';
 		} else if (cmdOrCtrl && e.shiftKey && (e.key === '?' || e.key === '/')) {

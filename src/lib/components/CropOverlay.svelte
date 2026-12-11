@@ -319,6 +319,11 @@
 	// --- Keyboard ---
 
 	function onKeyDown(e: KeyboardEvent) {
+		if (
+			e.target instanceof Element &&
+			e.target.closest('input, textarea, select, button, [role=slider], [contenteditable=true]')
+		)
+			return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
