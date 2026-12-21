@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "WASMagick Webview Preview",
+  "productName": "WASMagick",
   "version": "0.0.8",
-  "identifier": "com.wasmagick.webview-preview",
+  "identifier": "com.wasmagick.app",
   "build": {
     "frontendDist": "../build",
     "devUrl": "http://localhost:5173",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "WASMagick Webview Preview",
+        "title": "WASMagick",
         "width": 1440,
         "height": 900,
         "minWidth": 900,

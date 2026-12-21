@@ -6,7 +6,6 @@ import {
 	existsSync,
 	lstatSync,
 	mkdirSync,
-	readFileSync,
 	readdirSync,
 	rmSync,
 	writeFileSync
@@ -78,18 +77,6 @@ cpSync(join(root, 'native-bundle', 'magick'), join(destination, 'magick-bundle')
 if (process.platform === 'darwin') {
 	const workflow = join(destination, 'WASMagick.workflow');
 	cpSync(join(root, 'packaging/macos/WASMagick.workflow'), workflow, { recursive: true });
-	const document = join(workflow, 'Contents/document.wflow');
-	writeFileSync(
-		document,
-		readFileSync(document, 'utf8').replaceAll('com.wasmagick.app', 'com.wasmagick.webview-preview')
-	);
-	const info = join(workflow, 'Contents/Info.plist');
-	writeFileSync(
-		info,
-		readFileSync(info, 'utf8')
-			.replaceAll('Edit with WASMagick', 'Edit with WASMagick Webview Preview')
-			.replaceAll('com.wasmagick.finder-action', 'com.wasmagick.webview-preview.finder-action')
-	);
 }
 // Tauri copies resources to its target directory on every build. Homebrew
 // supplies read-only dylibs, which otherwise cannot be overwritten there.

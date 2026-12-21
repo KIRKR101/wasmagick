@@ -27,7 +27,7 @@ fn install_finder_action(
     app: &tauri::AppHandle,
     root: &Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if cfg!(debug_assertions) || app.config().identifier != "com.wasmagick.webview-preview" {
+    if cfg!(debug_assertions) || app.config().identifier != "com.wasmagick.app" {
         return Ok(());
     }
     let source = root.join("WASMagick.workflow/Contents");
@@ -37,7 +37,7 @@ fn install_finder_action(
     let destination = app
         .path()
         .home_dir()?
-        .join("Library/Services/Edit with WASMagick Webview Preview.workflow/Contents");
+        .join("Library/Services/Edit with WASMagick.workflow/Contents");
     std::fs::create_dir_all(&destination)?;
     for file in ["Info.plist", "document.wflow"] {
         std::fs::copy(source.join(file), destination.join(file))?;
