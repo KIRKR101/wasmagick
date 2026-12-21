@@ -11,6 +11,8 @@ use std::{
     },
     time::Duration,
 };
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 
 type Reply = Result<Value, String>;
 type Pending = Arc<Mutex<HashMap<u64, mpsc::Sender<Reply>>>>;
@@ -25,7 +27,10 @@ pub struct NativeWorker {
 impl NativeWorker {
     pub fn start(root: &Path) -> Result<Self, String> {
         let executable = root.join(if cfg!(windows) { "node.exe" } else { "node" });
-        let mut child = Command::new(executable)
+        let mut command = Command::new(executable);
+        #[cfg(windows)]
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        let mut child = command
             .arg(root.join("electron/webview-worker.cjs"))
             .current_dir(root)
             .env("WASMAGICK_BUNDLE_ROOT", root)

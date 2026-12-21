@@ -184,6 +184,7 @@ function getNativeVersion() {
 	const magickBin = resolveMagickBin();
 	if (!magickBin) return null;
 	const result = spawnSync(magickBin, ['-version'], {
+		windowsHide: true,
 		cwd: path.dirname(magickBin),
 		env: spawnEnv(magickBin),
 		encoding: 'utf8',
@@ -275,6 +276,7 @@ function isNativeRawAvailable() {
 	const env = spawnEnv(magickBin);
 	const run = (args) => {
 		const result = spawnSync(magickBin, args, {
+			windowsHide: true,
 			cwd: path.dirname(magickBin),
 			env,
 			encoding: 'utf8',
@@ -471,7 +473,11 @@ function formatNativeError(code, detail, inputName) {
 
 function runBinary(bin, args, { timeout = PROCESS_TIMEOUT_MS, inputName } = {}) {
 	return new Promise((resolve, reject) => {
-		const child = spawn(bin, args, { env: spawnEnv(bin), stdio: ['ignore', 'pipe', 'pipe'] });
+		const child = spawn(bin, args, {
+			env: spawnEnv(bin),
+			stdio: ['ignore', 'pipe', 'pipe'],
+			windowsHide: true
+		});
 		activeChildren.add(child);
 		const untrack = () => activeChildren.delete(child);
 		let stdout = Buffer.alloc(0);
