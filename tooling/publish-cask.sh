@@ -88,11 +88,11 @@ else
 fi
 
 if [[ -n "$ARM_SHA" && -n "$INTEL_SHA" ]]; then
-  DMG_NAME="${PRODUCT}-#{version}-#{arch}.dmg"
+  DMG_NAME="${PRODUCT}-#{version}-macos-#{arch}.dmg"
 elif [[ -n "$ARM_SHA" ]]; then
-  DMG_NAME="${PRODUCT}-#{version}-arm64.dmg"
+  DMG_NAME="${PRODUCT}-#{version}-macos-arm64.dmg"
 else
-  DMG_NAME="${PRODUCT}-#{version}-x64.dmg"
+  DMG_NAME="${PRODUCT}-#{version}-macos-x64.dmg"
 fi
 
 RUBY+="  url \"${BASE_URL}/${DMG_NAME}\",\n"

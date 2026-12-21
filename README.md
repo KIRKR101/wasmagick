@@ -31,4 +31,12 @@ brew install --cask KIRKR101/tap/wasmagick
 ### Manual install
 
 Download the installer for your platform from the
-[releases page](https://github.com/KIRKR101/wasmagick/releases).
+[releases page](https://github.com/KIRKR101/wasmagick/releases). Release assets
+follow the pattern `WASMagick-<version>-<platform>-<architecture>.<extension>`.
+Each release includes `SHA256SUMS.txt` for verifying the downloaded installers.
+On macOS or Linux, download the checksum file alongside the installers and run
+`shasum -a 256 -c SHA256SUMS.txt` (or `sha256sum -c SHA256SUMS.txt` on Linux).
+The check reports missing files if you download only one installer; compare that
+installer's output from `shasum -a 256 <filename>` with its line in the manifest.
+On Windows, use `Get-FileHash <filename> -Algorithm SHA256` in PowerShell and
+compare the hash with the corresponding line.
