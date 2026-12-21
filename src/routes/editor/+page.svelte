@@ -199,6 +199,7 @@
 
 	function processCurrent() {
 		if (!magick.sourceBytes) return;
+		annotationPlacementActive = false;
 		magick.processImage(debugMode, () => {
 			// Push to history after a successful process.
 			void history.pushFromMagick(magick, describeSettings());

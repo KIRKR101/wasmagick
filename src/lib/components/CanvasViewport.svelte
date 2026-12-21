@@ -927,7 +927,7 @@
 					aria-label="Processed image preview"
 				></canvas>
 			{/if}
-			{#if annotationMenuActive && annotationPoint && (annotationPlacementActive || magickSettings?.annotateText?.trim()) && !compareActive}
+			{#if annotationMenuActive && annotationPlacementActive && annotationPoint && !compareActive}
 				<div
 					class="pointer-events-none absolute z-30 size-5 -translate-x-1/2 -translate-y-1/2 mix-blend-difference"
 					style={annotationMarkerStyle}
