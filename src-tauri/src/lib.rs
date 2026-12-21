@@ -338,7 +338,7 @@ pub fn run() {
                         let discard = window.dialog().message("You have unsaved edits. Closing now will discard changes that have not been saved.")
                             .title("Unsaved changes")
                             .kind(tauri_plugin_dialog::MessageDialogKind::Warning)
-                            .buttons(tauri_plugin_dialog::MessageDialogButtons::OkCancelCustom("Discard & Close".into(), "Cancel".into()))
+                            .buttons(tauri_plugin_dialog::MessageDialogButtons::OkCancelCustom("Discard Changes".into(), "Cancel".into()))
                             .blocking_show();
                         if discard {
                             *window.state::<DesktopState>().dirty.lock().unwrap() = false;
