@@ -80,7 +80,7 @@ export function installWebviewBridge(): void {
 	window.wasmagick = {
 		platform,
 		electronVersion: '',
-		runtimeName: 'System webview',
+		runtimeName: 'Tauri',
 		nativeWindowDecorations: true,
 		markReady: async () => {
 			await eventsReady;

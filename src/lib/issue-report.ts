@@ -3,7 +3,7 @@ import { ISSUES_URL } from '$lib/constants';
 
 export interface EnvironmentInfo {
 	appVersion: string;
-	runtime: 'Electron' | 'Web' | 'System webview';
+	runtime: 'Electron' | 'Web' | 'Tauri';
 	electronVersion: string | null;
 	/** OS / host platform where known (e.g. win32, darwin, linux, Windows, macOS). */
 	platform: string;
@@ -104,7 +104,7 @@ function readPlatform(): string {
 
 /** Collect every issue-report field that is synchronously available. */
 export function collectEnvironmentInfo(overrides: EnvironmentOverrides = {}): EnvironmentInfo {
-	let runtime: 'Electron' | 'Web' | 'System webview' = 'Web';
+	let runtime: 'Electron' | 'Web' | 'Tauri' = 'Web';
 	let electronVersion: string | null = null;
 	try {
 		if (typeof window !== 'undefined' && window.wasmagick) {
