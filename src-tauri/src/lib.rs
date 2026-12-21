@@ -15,11 +15,41 @@ use tauri_plugin_opener::OpenerExt;
 
 struct DesktopState {
     worker: Arc<NativeWorker>,
-    files: Mutex<Vec<PathBuf>>,
-    ready: Mutex<bool>,
+    pending: Mutex<PendingOpen>,
     last_saved: Mutex<Option<PathBuf>>,
     dirty: Mutex<bool>,
-    open_dialog: Mutex<bool>,
+}
+
+#[derive(Default)]
+struct PendingOpen {
+    ready: bool,
+    files: Vec<PathBuf>,
+    open_dialog: bool,
+}
+
+impl PendingOpen {
+    fn queue_file(&mut self, path: PathBuf) -> Option<PathBuf> {
+        if self.ready {
+            Some(path)
+        } else {
+            self.files.push(path);
+            None
+        }
+    }
+
+    fn mark_ready(&mut self) -> Vec<PathBuf> {
+        self.ready = true;
+        std::mem::take(&mut self.files)
+    }
+
+    fn queue_dialog(&mut self) -> bool {
+        if self.ready {
+            true
+        } else {
+            self.open_dialog = true;
+            false
+        }
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -50,7 +80,7 @@ fn install_finder_action(
 
 #[tauri::command]
 fn take_open_dialog(state: tauri::State<'_, DesktopState>) -> bool {
-    std::mem::take(&mut *state.open_dialog.lock().unwrap())
+    std::mem::take(&mut state.pending.lock().unwrap().open_dialog)
 }
 
 #[tauri::command]
@@ -99,19 +129,17 @@ fn queue_file(app: &tauri::AppHandle, path: PathBuf) {
     let Some(state) = app.try_state::<DesktopState>() else {
         return;
     };
-    if *state.ready.lock().unwrap() {
+    let path = state.pending.lock().unwrap().queue_file(path);
+    if let Some(path) = path {
         if let Ok(payload) = file_payload(&path) {
             let _ = app.emit("wasmagick-open-file", payload);
         }
-    } else {
-        state.files.lock().unwrap().push(path);
     }
 }
 
 #[tauri::command]
 async fn mark_ready(state: tauri::State<'_, DesktopState>) -> Result<Vec<Value>, String> {
-    *state.ready.lock().unwrap() = true;
-    let files = std::mem::take(&mut *state.files.lock().unwrap());
+    let files = state.pending.lock().unwrap().mark_ready();
     files.iter().map(|p| file_payload(p)).collect()
 }
 
@@ -271,8 +299,9 @@ pub fn run() {
             for arg in args.into_iter().skip(1) {
                 if arg == "--open-dialog" {
                     if let Some(state) = app.try_state::<DesktopState>() {
-                        if *state.ready.lock().unwrap() { let _ = app.emit("wasmagick-open-dialog", ()); }
-                        else { *state.open_dialog.lock().unwrap() = true; }
+                        if state.pending.lock().unwrap().queue_dialog() {
+                            let _ = app.emit("wasmagick-open-dialog", ());
+                        }
                     }
                 } else {
                     let path = PathBuf::from(arg);
@@ -337,17 +366,17 @@ pub fn run() {
             let worker = NativeWorker::start(&root).map_err(std::io::Error::other)?;
             app.manage(DesktopState {
                 worker: Arc::new(worker),
-                files: Mutex::new(
-                    std::env::args_os()
+                pending: Mutex::new(PendingOpen {
+                    files: std::env::args_os()
                         .skip(1)
                         .map(PathBuf::from)
                         .filter(|p| p.is_file())
                         .collect(),
-                ),
-                ready: Mutex::new(false),
+                    ready: false,
+                    open_dialog: std::env::args().any(|arg| arg == "--open-dialog"),
+                }),
                 last_saved: Mutex::new(None),
                 dirty: Mutex::new(false),
-                open_dialog: Mutex::new(std::env::args().any(|arg| arg == "--open-dialog")),
             });
             Ok(())
         })
@@ -375,4 +404,41 @@ pub fn run() {
         #[cfg(not(target_os = "macos"))]
         let _ = (app, event);
     });
+}
+
+#[cfg(test)]
+mod pending_open_tests {
+    use super::*;
+    use std::sync::Barrier;
+
+    #[test]
+    fn concurrent_file_and_readiness_are_delivered_once() {
+        for _ in 0..1000 {
+            let pending = Arc::new(Mutex::new(PendingOpen::default()));
+            let barrier = Arc::new(Barrier::new(2));
+            let other_pending = Arc::clone(&pending);
+            let other_barrier = Arc::clone(&barrier);
+            let path = PathBuf::from("image.png");
+            let queued_path = path.clone();
+            let queue = std::thread::spawn(move || {
+                other_barrier.wait();
+                other_pending.lock().unwrap().queue_file(queued_path)
+            });
+            barrier.wait();
+            let mut delivered = pending.lock().unwrap().mark_ready();
+            delivered.extend(queue.join().unwrap());
+            assert_eq!(delivered, vec![path]);
+            assert!(pending.lock().unwrap().files.is_empty());
+        }
+    }
+
+    #[test]
+    fn dialog_requests_are_delivered_before_and_after_readiness() {
+        let mut pending = PendingOpen::default();
+        assert!(!pending.queue_dialog());
+        pending.mark_ready();
+        assert!(std::mem::take(&mut pending.open_dialog));
+        assert!(pending.queue_dialog());
+        assert!(!pending.open_dialog);
+    }
 }
