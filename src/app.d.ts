@@ -38,6 +38,9 @@ declare global {
 		hasUnsavedEdits: boolean;
 		canUndo: boolean;
 		canRedo: boolean;
+		hasAdjustments?: boolean;
+		isLoading?: boolean;
+		modalOpen?: boolean;
 		fileName?: string;
 	}
 
@@ -123,6 +126,8 @@ declare global {
 	interface WasmagickElectronApi {
 		readonly platform: string;
 		readonly electronVersion: string;
+		readonly runtimeName?: 'Tauri';
+		readonly nativeWindowDecorations?: boolean;
 		markReady(): Promise<void>;
 		listSystemFonts(): Promise<WasmagickSystemFont[]>;
 		readSystemFont(postscriptName: string): Promise<WasmagickSystemFontData | null>;
@@ -153,6 +158,7 @@ declare global {
 		isMaximized(): Promise<boolean>;
 		onMaximizeChange(callback: (maximized: boolean) => void): () => void;
 		onOpenFile(callback: (payload: WasmagickFilePayload) => void): () => void;
+		onMenuAction?(callback: (action: string) => void): () => void;
 	}
 
 	interface BeforeInstallPromptEvent extends Event {

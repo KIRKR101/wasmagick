@@ -240,7 +240,7 @@
 	});
 </script>
 
-<div class="settings-page space-y-2 font-mono sm:space-y-3">
+<div class="settings-page space-y-3 font-mono">
 	<div class="flex items-center justify-between gap-3 border-b border-divider pb-2">
 		<h2
 			id="settings-dialog-title"
@@ -259,17 +259,17 @@
 	</div>
 
 	<!-- Preferences -->
-	<section class="border border-divider p-2.5 sm:p-3">
-		<h3 class="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+	<section class="border border-divider p-4 sm:p-5">
+		<h3 class="mb-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
 			Preferences
 		</h3>
-		<div class="grid grid-cols-3 gap-1" role="group" aria-label="Theme">
+		<div class="grid grid-cols-3 gap-2" role="group" aria-label="Theme">
 			{#each themeOptions as option (option.id)}
 				<button
 					type="button"
 					aria-pressed={themeMode === option.id}
 					onclick={() => onThemeChange(option.id as ThemeMode)}
-					class="flex cursor-pointer items-center justify-center gap-1.5 border px-1 py-2 text-[11px] transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none {themeMode ===
+					class="flex cursor-pointer items-center justify-center gap-1.5 border px-2 py-2.5 text-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none {themeMode ===
 					option.id
 						? 'border-foreground bg-muted/50 text-foreground'
 						: 'border-divider text-muted-foreground hover:border-foreground/60'}"
@@ -305,8 +305,8 @@
 	</section>
 
 	<!-- Export defaults -->
-	<section class="border border-divider p-2.5 sm:p-3">
-		<div class="mb-2 flex items-baseline justify-between gap-2">
+	<section class="border border-divider p-4 sm:p-5">
+		<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
 			<h3 class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
 				Export defaults
 			</h3>
@@ -319,11 +319,11 @@
 				<span class="group-hover:underline">RESET</span>
 			</button>
 		</div>
-		<div class="grid grid-cols-1 gap-2 min-[440px]:grid-cols-2">
+		<div class="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2">
 			<div class="flex min-w-0 flex-col gap-1">
-				<span class="text-[10px] tracking-wide text-muted-foreground uppercase">Format</span>
+				<span class="text-[11px] tracking-wide text-muted-foreground uppercase">Format</span>
 				<Select type="single" bind:value={exportDefaults.imageFormat}>
-					<SelectTrigger class="h-8 w-full font-mono text-[11px] uppercase">
+					<SelectTrigger class="h-9 w-full font-mono text-xs uppercase">
 						{exportDefaults.imageFormat}
 					</SelectTrigger>
 					<SelectContent>
@@ -337,27 +337,33 @@
 			</div>
 			<div class="flex min-w-0 flex-col gap-1">
 				<div class="flex h-4 items-center justify-between">
-					<span class="text-[10px] tracking-wide text-muted-foreground uppercase">Quality</span>
+					<span class="text-[11px] tracking-wide text-muted-foreground uppercase">Quality</span>
 					<span class="font-mono text-[11px] text-foreground tabular-nums"
 						>{exportDefaults.quality[0]}%</span
 					>
 				</div>
-				<div class="flex h-8 items-center">
-					<Slider type="multiple" bind:value={exportDefaults.quality} min={1} max={100} step={1} />
+				<div class="flex h-9 items-center">
+					<Slider
+						label="Default quality"
+						type="multiple"
+						bind:value={exportDefaults.quality}
+						min={1}
+						max={100}
+						step={1}
+					/>
 				</div>
 			</div>
 		</div>
 		<ToggleRow
 			id="settings-strip-meta"
 			label="Strip Metadata"
-			description="EXIF / profiles"
 			bind:checked={exportDefaults.stripMeta}
 			class="mt-1"
 		/>
 	</section>
 
 	<!-- Output filename -->
-	<section class="border border-divider p-2.5 sm:p-3">
+	<section class="border border-divider p-4 sm:p-5">
 		<h3 class="mb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
 			Filename
 		</h3>
@@ -371,7 +377,7 @@
 			spellcheck={false}
 			autocomplete="off"
 			aria-label="Output filename format"
-			class="h-8 w-full border border-dashed border-divider bg-transparent px-2 font-mono text-[11px] text-foreground"
+			class="h-9 w-full border border-dashed border-divider bg-transparent px-2 font-mono text-[11px] text-foreground"
 		/>
 		<div
 			class="mt-1.5 flex flex-col gap-1 font-mono text-[10px] min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between"
@@ -391,12 +397,12 @@
 	</section>
 
 	<!-- Presets -->
-	<section class="border border-divider p-2.5 sm:p-3">
-		<div class="mb-2 flex items-baseline justify-between gap-2">
+	<section class="border border-divider p-4 sm:p-5">
+		<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
 			<h3 class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
 				Presets
 			</h3>
-			<span class="shrink-0 text-[10px] text-muted-foreground/60 tabular-nums">
+			<span class="text-[11px] text-muted-foreground tabular-nums">
 				{BUILTIN_PRESETS.length} built-in · {presets.userPresets.length} saved{#if presetsBytes > 0}
 					· {formatBytes(presetsBytes)}{/if}
 			</span>
@@ -499,10 +505,8 @@
 	</section>
 
 	<!-- Build -->
-	<section class="border border-divider p-2.5 sm:p-3">
-		<h3 class="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-			Build
-		</h3>
+	<section class="border border-divider p-4 sm:p-5">
+		<h3 class="mb-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Build</h3>
 		<div class="grid gap-1 text-[11px]">
 			<div class="flex justify-between gap-4">
 				<span class="text-muted-foreground">App</span><span>{APP_VERSION}</span>
@@ -524,8 +528,9 @@
 					>
 				</div>
 				<div class="flex justify-between gap-4">
-					<span class="text-muted-foreground">Electron</span><span
-						>{window.wasmagick?.electronVersion ?? 'Unknown'}</span
+					<span class="text-muted-foreground">Runtime</span><span
+						>{window.wasmagick?.runtimeName ??
+							`Electron ${window.wasmagick?.electronVersion ?? 'Unknown'}`}</span
 					>
 				</div>
 			{/if}
@@ -544,10 +549,8 @@
 	</section>
 
 	<!-- About -->
-	<section class="border border-divider p-2.5 sm:p-3">
-		<h3 class="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-			About
-		</h3>
+	<section class="border border-divider p-4 sm:p-5">
+		<h3 class="mb-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase">About</h3>
 		<p class="mb-3 text-[11px] leading-relaxed text-muted-foreground/80">
 			WASMagick v{APP_VERSION} is a client-side image editor. Processing happens locally in your browser
 			or desktop app; images never leave your device.

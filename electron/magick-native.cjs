@@ -127,6 +127,9 @@ function binName() {
  */
 function candidateBinDirs() {
 	const dirs = [];
+	if (process.env.WASMAGICK_BUNDLE_ROOT) {
+		dirs.push(path.join(process.env.WASMAGICK_BUNDLE_ROOT, 'magick-bundle'));
+	}
 	try {
 		const { app } = require('electron');
 		if (app && app.isPackaged) {
@@ -181,6 +184,7 @@ function getNativeVersion() {
 	const magickBin = resolveMagickBin();
 	if (!magickBin) return null;
 	const result = spawnSync(magickBin, ['-version'], {
+		windowsHide: true,
 		cwd: path.dirname(magickBin),
 		env: spawnEnv(magickBin),
 		encoding: 'utf8',
@@ -272,6 +276,7 @@ function isNativeRawAvailable() {
 	const env = spawnEnv(magickBin);
 	const run = (args) => {
 		const result = spawnSync(magickBin, args, {
+			windowsHide: true,
 			cwd: path.dirname(magickBin),
 			env,
 			encoding: 'utf8',
@@ -331,6 +336,9 @@ function resolveWebpTool(tool) {
 	const name = webpToolName(tool);
 	const slug = platformSlug();
 	const dirs = [];
+	if (process.env.WASMAGICK_BUNDLE_ROOT) {
+		dirs.push(path.join(process.env.WASMAGICK_BUNDLE_ROOT, 'magick-bundle', 'webp-tools'));
+	}
 	try {
 		const { app } = require('electron');
 		if (app && app.isPackaged) {
@@ -465,7 +473,11 @@ function formatNativeError(code, detail, inputName) {
 
 function runBinary(bin, args, { timeout = PROCESS_TIMEOUT_MS, inputName } = {}) {
 	return new Promise((resolve, reject) => {
-		const child = spawn(bin, args, { env: spawnEnv(bin), stdio: ['ignore', 'pipe', 'pipe'] });
+		const child = spawn(bin, args, {
+			env: spawnEnv(bin),
+			stdio: ['ignore', 'pipe', 'pipe'],
+			windowsHide: true
+		});
 		activeChildren.add(child);
 		const untrack = () => activeChildren.delete(child);
 		let stdout = Buffer.alloc(0);
@@ -852,6 +864,12 @@ async function processNativeVips(payload) {
 
 /** Execute the existing ImageMagick native process request. */
 async function processNativeMagick(payload) {
+	const cancellationGeneration = nativeCancellationGeneration;
+	const throwIfCancelled = () => {
+		if (cancellationGeneration !== nativeCancellationGeneration) {
+			throw new Error('Native image processing cancelled');
+		}
+	};
 	if (!payload || !Array.isArray(payload.args)) {
 		throw new Error('Invalid native process request');
 	}
@@ -904,6 +922,7 @@ async function processNativeMagick(payload) {
 		if (payload.fontData instanceof Uint8Array) {
 			await fs.promises.writeFile(fontPath, payload.fontData);
 		}
+		throwIfCancelled();
 
 		const outputSpecifier = outputSpecifierFor(payload.outputFormat, outputPath);
 		// Process the full image sequence so animations (GIF/WebP) and
@@ -972,6 +991,7 @@ async function processNativeMagick(payload) {
 				'+repage'
 			);
 		}
+		throwIfCancelled();
 		let logicalDimensions = null;
 		if (payload.previewOnly && !hasOutput) {
 			const dimensionArgs = finalArgs.slice(0, -1);
@@ -994,7 +1014,9 @@ async function processNativeMagick(payload) {
 			}
 		}
 
+		throwIfCancelled();
 		await runBinary(magickBin, finalArgs, { inputName: payload.inputName });
+		throwIfCancelled();
 
 		// Formats without multi-image support (e.g. JPEG from an animated
 		// GIF) write numbered siblings (`output-0.jpg`, ...); use the first
@@ -1002,6 +1024,7 @@ async function processNativeMagick(payload) {
 		const resolvedOutput = await resolveOutputFile(outputPath);
 		const data = new Uint8Array(await fs.promises.readFile(resolvedOutput));
 		const { width, height } = await identifyDimensions(magickBin, resolvedOutput);
+		throwIfCancelled();
 		let previewData = new Uint8Array();
 		let previewWidth = 0;
 		let previewHeight = 0;

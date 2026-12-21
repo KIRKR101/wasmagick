@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { shortcutModifier } from '$lib/shortcuts';
+	import { altModifier, shortcutModifier } from '$lib/shortcuts';
 	import X from 'phosphor-svelte/lib/X';
 
 	let { open = $bindable(false) } = $props<{ open?: boolean }>();
@@ -19,19 +19,19 @@
 				{ keys: [shortcutModifier, 'Y'], description: 'Redo (alternative)' },
 				...(isDesktop ? [{ keys: [shortcutModifier, 'W'], description: 'Close Image' }] : []),
 				{ keys: ['V'], description: 'Open File Picker (upload)' },
-				{ keys: [shortcutModifier, 'Shift', '?'], description: 'Show Shortcuts' }
+				{ keys: [shortcutModifier, 'Shift', '/'], description: 'Show Shortcuts' }
 			]
 		},
 		{
 			category: 'Sections',
 			items: [
-				{ keys: ['Alt', '1'], description: 'Geometry' },
-				{ keys: ['Alt', '2'], description: 'Color' },
-				{ keys: ['Alt', '3'], description: 'Filters' },
-				{ keys: ['Alt', '4'], description: 'Annotate' },
-				{ keys: ['Alt', '5'], description: 'Export' },
-				{ keys: ['Alt', '6'], description: 'Presets' },
-				{ keys: ['Alt', '7'], description: 'History' }
+				{ keys: [altModifier, '1'], description: 'Geometry' },
+				{ keys: [altModifier, '2'], description: 'Color' },
+				{ keys: [altModifier, '3'], description: 'Filters' },
+				{ keys: [altModifier, '4'], description: 'Annotate' },
+				{ keys: [altModifier, '5'], description: 'Export' },
+				{ keys: [altModifier, '6'], description: 'Presets' },
+				{ keys: [altModifier, '7'], description: 'History' }
 			]
 		},
 		{

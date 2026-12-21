@@ -27,18 +27,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  linux:
-    name: Linux packages
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            bundles: dmg
+            platform: macos
+          - os: windows-latest
+            bundles: nsis
+            platform: windows
+          - os: ubuntu-24.04
+            bundles: deb,appimage
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    env:
+      IM_VERSION: 7.1.2-37
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
-      - name: Build LibRaw-enabled ImageMagick
+      - name: Verify tag matches package versions
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          node -e 'const p = require("./package.json"); const t = require("./src-tauri/tauri.conf.json"); const expected = process.env.RELEASE_TAG.replace(/^v/, ""); if (p.version !== expected || t.version !== expected) { throw new Error(`Tag ${expected}, npm ${p.version}, Tauri ${t.version} must match`); }'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build prerequisites
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libraw-dev libjpeg-dev libpng-dev libtiff-dev libwebp-dev libxml2-dev libfontconfig1-dev libfreetype6-dev libltdl-dev liblcms2-dev libopenjp2-7-dev libheif-dev libzstd-dev liblzma-dev
-          rm -rf /tmp/ImageMagick
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libraw-dev libjpeg-dev libpng-dev libtiff-dev libwebp-dev libxml2-dev libfontconfig1-dev libfreetype6-dev libltdl-dev liblcms2-dev libopenjp2-7-dev libheif-dev libzstd-dev liblzma-dev
+      - name: Build Linux ImageMagick
+        if: runner.os == 'Linux'
+        run: |
           curl -fsSL "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/${IM_VERSION}.tar.gz" -o /tmp/imagemagick.tar.gz
           tar -xzf /tmp/imagemagick.tar.gz -C /tmp
           cd "/tmp/ImageMagick-${IM_VERSION}"
@@ -49,37 +77,16 @@ jobs:
           if [ -d "$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64/lib/ImageMagick-7.1.2" ]; then
             mv "$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64/lib/ImageMagick-7.1.2" "$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64/lib/ImageMagick"
           fi
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build:electron -- --linux AppImage deb --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux
-          path: |
-            release/*.AppImage
-            release/*.deb
-
-  windows:
-    name: Windows installer
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.tag || github.ref }}
       - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
         with:
           msystem: UCRT64
           update: true
-          install: >-
-            mingw-w64-ucrt-x86_64-imagemagick
-            p7zip
-      - name: Stage LibRaw-enabled ImageMagick
+          install: mingw-w64-ucrt-x86_64-imagemagick p7zip
+      - name: Stage Windows ImageMagick
+        if: runner.os == 'Windows'
         shell: msys2 {0}
         run: |
-          rm -rf "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64"
           mkdir -p "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64"
           cp -a /ucrt64/bin/. "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/"
           cp -a /ucrt64/lib "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/"
@@ -87,46 +94,48 @@ jobs:
           cp -a /ucrt64/bin/libraw*.dll "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/lib/"
           module_dir=$(find "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/lib" -maxdepth 1 -type d -name 'ImageMagick-*' | head -n 1)
           mv "$module_dir" "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/lib/ImageMagick"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Verify and sanitize native ImageMagick
-        run: npm run setup:imagemagick
-      - run: npm run build:electron -- --win nsis --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: release/*.exe
-
-  macos-arm64:
-    name: macOS Apple Silicon DMG
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.tag || github.ref }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install ImageMagick for bundling
+      - name: Install macOS ImageMagick
+        if: runner.os == 'macOS'
         run: |
           brew tap-new local/wasmagick-formulae --no-git
           install -m 644 "$GITHUB_WORKSPACE/tooling/homebrew/imagemagick-full@${IM_VERSION}.rb" "$(brew --repository local/wasmagick-formulae)/Formula/imagemagick-full@${IM_VERSION}.rb"
           brew install --build-from-source --skip-link "local/wasmagick-formulae/imagemagick-full@${IM_VERSION}"
       - run: npm ci
-      - run: npm run build:electron -- --mac dmg --publish never
+      - run: npm run stage:webview
+      - run: npx vitest run test/webview-worker.test.ts
+      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - name: Normalize release filenames
+        shell: bash
+        run: node tooling/release-artifacts.mjs stage "${{ matrix.platform }}" src-tauri/target/release/bundle release-artifacts "$(node -p 'require("./package.json").version')"
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-arm64
-          path: release/*.dmg
+          name: release-${{ runner.os }}
+          if-no-files-found: error
+          path: release-artifacts/*
+
+  checksums:
+    name: Prepare release checksums
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - run: node tooling/release-artifacts.mjs checksums artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-checksums
+          if-no-files-found: error
+          path: artifacts/SHA256SUMS.txt
 
   release:
     name: Publish GitHub Release
     if: ${{ inputs.dry_run != true }}
-    needs: [linux, windows, macos-arm64]
+    needs: [checksums]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

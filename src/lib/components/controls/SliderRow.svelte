@@ -32,8 +32,8 @@
 </script>
 
 <div class={cn('space-y-2', disabled && 'pointer-events-none opacity-50', className)}>
-	<div class="flex items-center justify-between">
-		<span class="font-mono text-xs text-foreground uppercase">{label}</span>
+	<div class="flex items-center justify-between gap-3">
+		<span class="font-mono text-[11px] text-muted-foreground uppercase">{label}</span>
 		<button
 			type="button"
 			class="cursor-pointer font-mono text-xs text-foreground tabular-nums hover:text-primary focus-visible:outline-1 focus-visible:outline-primary"
@@ -44,5 +44,5 @@
 			{display}{suffix}
 		</button>
 	</div>
-	<Slider type="multiple" bind:value {min} {max} {step} {disabled} />
+	<Slider {label} type="multiple" bind:value {min} {max} {step} {disabled} />
 </div>

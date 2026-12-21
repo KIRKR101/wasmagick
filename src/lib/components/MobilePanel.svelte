@@ -57,13 +57,12 @@
 	} = $props();
 
 	const TABS: { id: EditorSection; label: string; name?: string; dirty: () => boolean }[] = [
-		{ id: 'geometry', label: 'Geo', name: 'Geometry', dirty: () => isGeoDirty(magick.settings) },
+		{ id: 'geometry', label: 'Geometry', dirty: () => isGeoDirty(magick.settings) },
 		{ id: 'color', label: 'Color', dirty: () => isColorDirty(magick.settings) },
-		{ id: 'filters', label: 'Fx', name: 'Filters', dirty: () => isFiltersDirty(magick.settings) },
+		{ id: 'filters', label: 'Filters', dirty: () => isFiltersDirty(magick.settings) },
 		{
 			id: 'annotate',
-			label: 'Txt',
-			name: 'Annotate',
+			label: 'Annotate',
 			dirty: () => isAnnotateDirty(magick.settings)
 		},
 		{ id: 'export', label: 'Export', dirty: () => isExportDirty(magick.settings) },

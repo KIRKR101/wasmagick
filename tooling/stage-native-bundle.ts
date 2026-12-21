@@ -1,5 +1,5 @@
 /**
- * Stage the native ImageMagick and WebP tool bundles for electron-builder.
+ * Stage the native ImageMagick and WebP tool bundles for desktop packaging.
  *
  * Copies the current platform's canonical build
  * (`tooling/imagemagick/<os>-<arch>/`, with legacy fallbacks) and the
@@ -8,7 +8,7 @@
  * as `<resources>/magick-bundle` (see `electron/magick-native.cjs`).
  *
  * Usage: npx tsx tooling/stage-native-bundle.ts
- * Runs automatically as part of `npm run build:electron`.
+ * Runs automatically as part of `npm run build:webview`.
  */
 
 import {
@@ -21,18 +21,13 @@ import {
 	readFileSync
 } from 'node:fs';
 import { join } from 'node:path';
+import { nativeSlug } from './native-platform.js';
 
 const REPO_ROOT = join(import.meta.dirname, '..');
 const STAGE_DIR = join(REPO_ROOT, 'native-bundle', 'magick');
 
-function slugFor(): string {
-	if (process.platform === 'win32') return 'win-x64';
-	if (process.platform === 'darwin') return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
-	return 'linux-x64';
-}
-
 function findSource(): string {
-	const slug = slugFor();
+	const slug = nativeSlug(process.platform, process.arch);
 	const canonical = join(REPO_ROOT, 'tooling', 'imagemagick', slug);
 	const hasBin =
 		existsSync(join(canonical, 'bin', 'magick')) || existsSync(join(canonical, 'magick.exe'));
@@ -80,7 +75,9 @@ function verifyRawBundle(source: string): void {
 }
 
 const source = findSource();
-console.log(`Staging native bundle for ${slugFor()} from ${source} ...`);
+console.log(
+	`Staging native bundle for ${nativeSlug(process.platform, process.arch)} from ${source} ...`
+);
 verifyRawBundle(source);
 rmSync(join(REPO_ROOT, 'native-bundle'), { recursive: true, force: true });
 mkdirSync(STAGE_DIR, { recursive: true });
@@ -99,7 +96,7 @@ if (process.platform === 'win32' && source.endsWith('imagemagick')) {
 	cpSync(source, STAGE_DIR, { recursive: true });
 }
 
-const webpSource = join(REPO_ROOT, 'tooling', 'webp', slugFor());
+const webpSource = join(REPO_ROOT, 'tooling', 'webp', nativeSlug(process.platform, process.arch));
 if (!existsSync(webpSource)) {
 	throw new Error(`No bundled WebP tools found at ${webpSource}. Run: npm run setup:imagemagick`);
 }

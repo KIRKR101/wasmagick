@@ -26,10 +26,15 @@ jobs:
           token: ${{ secrets.RELEASE_PAT }}
           persist-credentials: true
 
+      - uses: dtolnay/rust-toolchain@stable
+
       - name: Set release version
         env:
           VERSION: ${{ inputs.version }}
-        run: npm version "$VERSION" --no-git-tag-version
+        run: |
+          npm version "$VERSION" --no-git-tag-version
+          node tooling/set-tauri-version.mjs "$VERSION"
+          cargo update --manifest-path src-tauri/Cargo.toml --workspace
 
       - name: Commit and tag release
         env:
@@ -50,7 +55,7 @@ jobs:
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git remote set-url origin "https://x-access-token:${RELEASE_PAT}@github.com/${GITHUB_REPOSITORY}.git"
-          git add package.json package-lock.json
+          git add package.json package-lock.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
           git commit -m "chore: release $tag"
           git push origin "HEAD:$DEFAULT_BRANCH"
           git tag -a "$tag" -m "Release $tag"

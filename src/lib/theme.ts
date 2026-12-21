@@ -77,5 +77,6 @@ export function watchSystemTheme(): () => void {
 
 /** True when running in the packaged desktop app with a custom title bar. */
 export function hasCustomTitleBar(): boolean {
+	if (window.wasmagick?.nativeWindowDecorations) return false;
 	return window.wasmagick?.platform === 'win32' || window.wasmagick?.platform === 'linux';
 }

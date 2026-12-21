@@ -5,7 +5,6 @@
 	let {
 		id,
 		label,
-		description = '',
 		checked = $bindable(),
 		chevron = false,
 		disabled = false,
@@ -13,7 +12,6 @@
 	}: {
 		id: string;
 		label: string;
-		description?: string;
 		checked: boolean;
 		chevron?: boolean;
 		disabled?: boolean;
@@ -25,6 +23,7 @@
 	type="button"
 	{id}
 	{disabled}
+	aria-pressed={checked}
 	class={cn(
 		'flex w-full cursor-pointer items-center justify-between gap-3 px-1 py-1.5 text-left transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
 		className
@@ -33,16 +32,7 @@
 >
 	<span class="flex min-w-0 items-center gap-2">
 		<span class="shrink-0 font-mono text-sm text-foreground">[{checked ? '*' : ' '}]</span>
-		<span
-			class="block font-mono text-xs whitespace-nowrap text-foreground uppercase hover:underline"
-			>{label}</span
-		>
-		{#if description}
-			<span
-				class="ml-2 hidden text-[11px] whitespace-nowrap text-muted-foreground uppercase @min-[20rem]:block"
-				>({description})</span
-			>
-		{/if}
+		<span class="block font-mono text-xs text-foreground uppercase hover:underline">{label}</span>
 	</span>
 	{#if chevron}
 		<span class="inline-flex text-muted-foreground" aria-hidden="true"

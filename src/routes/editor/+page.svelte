@@ -14,7 +14,7 @@
 	import { resolveInitialTheme } from '$lib/theme';
 	import { usesShortcutModifier } from '$lib/shortcuts';
 	import { toast } from '$lib/components/ui/sonner';
-	import { formatBytes } from '$lib/utils';
+	import { formatBytes, isSettingsDirty } from '$lib/utils';
 	import type { EditorSection } from '$lib/editor-types';
 	import type { AnnotationPlacement } from '$lib/annotation-utils';
 
@@ -199,6 +199,7 @@
 
 	function processCurrent() {
 		if (!magick.sourceBytes) return;
+		annotationPlacementActive = false;
 		magick.processImage(debugMode, () => {
 			// Push to history after a successful process.
 			void history.pushFromMagick(magick, describeSettings());
@@ -341,37 +342,37 @@
 		} else if (cmdOrCtrl && e.key === '-') {
 			e.preventDefault();
 			viewport?.zoomOut();
-		} else if (!cmdOrCtrl && (e.key === 'b' || e.key === 'B')) {
+		} else if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'b' || e.key === 'B')) {
 			e.preventDefault();
 			if (magick.processedImageUrl) viewport?.toggleSplitCompare();
 			else showNotice('Process an image first to compare');
-		} else if (!cmdOrCtrl && (e.key === 'v' || e.key === 'V')) {
+		} else if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'v' || e.key === 'V')) {
 			// Paste shortcut hint: the global paste listener handles actual paste.
 			// 'V' alone triggers the file picker as an upload shortcut.
 			e.preventDefault();
 			document.querySelector<HTMLInputElement>('input[type=file]')?.click();
-		} else if (e.altKey && (e.key === 'c' || e.key === 'C')) {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC') {
 			e.preventDefault();
 			magick.toggleCropMode();
-		} else if (e.altKey && e.key === '1') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit1') {
 			e.preventDefault();
 			activeSection = 'geometry';
-		} else if (e.altKey && e.key === '2') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit2') {
 			e.preventDefault();
 			activeSection = 'color';
-		} else if (e.altKey && e.key === '3') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit3') {
 			e.preventDefault();
 			activeSection = 'filters';
-		} else if (e.altKey && e.key === '4') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit4') {
 			e.preventDefault();
 			activeSection = 'annotate';
-		} else if (e.altKey && e.key === '5') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit5') {
 			e.preventDefault();
 			activeSection = 'export';
-		} else if (e.altKey && e.key === '6') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit6') {
 			e.preventDefault();
 			activeSection = 'presets';
-		} else if (e.altKey && e.key === '7') {
+		} else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit7') {
 			e.preventDefault();
 			activeSection = 'history';
 		} else if (cmdOrCtrl && e.shiftKey && (e.key === '?' || e.key === '/')) {
@@ -379,6 +380,56 @@
 			showShortcuts = !showShortcuts;
 		}
 	}
+
+	function handleMenuAction(action: string): void {
+		if (settingsOpen || showShortcuts || guard.pending) return;
+		switch (action) {
+			case 'open':
+				void window.wasmagick?.openImage();
+				break;
+			case 'close-image':
+				if (magick.originalImageUrl) guard.requestClose(closeCurrent);
+				break;
+			case 'process':
+				processCurrent();
+				break;
+			case 'cancel':
+				cancelCurrent();
+				break;
+			case 'save':
+				void downloadCurrent();
+				break;
+			case 'undo':
+				void handleUndo();
+				break;
+			case 'redo':
+				void handleRedo();
+				break;
+			case 'reset':
+				magick.resetSettings();
+				break;
+			case 'zoom-in':
+				viewport?.zoomIn();
+				break;
+			case 'zoom-out':
+				viewport?.zoomOut();
+				break;
+			case 'fit':
+				viewport?.resetView();
+				break;
+			case 'split':
+				viewport?.toggleSplitCompare();
+				break;
+			case 'settings':
+				settingsOpen = true;
+				break;
+			case 'shortcuts':
+				showShortcuts = true;
+				break;
+		}
+	}
+
+	onMount(() => window.wasmagick?.onMenuAction?.(handleMenuAction));
 
 	async function handleGlobalDrop(e: DragEvent) {
 		e.preventDefault();
@@ -442,6 +493,9 @@
 			hasUnsavedEdits: magick.hasUnsavedEdits,
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
+			hasAdjustments: isSettingsDirty(magick.settings),
+			isLoading: magick.isLoading,
+			modalOpen: settingsOpen || showShortcuts || guard.pending != null,
 			fileName: magick.originalImageUrl ? magick.originalName : ''
 		});
 	});

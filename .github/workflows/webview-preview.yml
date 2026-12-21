@@ -1,0 +1,95 @@
+name: Build system-webview preview
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src-tauri/**'
+      - 'electron/**'
+      - 'tooling/stage-webview.ts'
+      - 'tooling/stage-native-bundle.ts'
+      - 'tooling/setup-imagemagick.ts'
+      - 'tooling/magick-path.ts'
+      - 'tooling/native-platform.ts'
+      - 'package*.json'
+      - '.github/workflows/webview-preview.yml'
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            bundles: dmg
+          - os: windows-latest
+            bundles: nsis
+          - os: ubuntu-24.04
+            bundles: deb,appimage
+          - os: ubuntu-24.04-arm
+            bundles: deb
+    runs-on: ${{ matrix.os }}
+    env:
+      IM_VERSION: 7.1.2-37
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libraw-dev libjpeg-dev libpng-dev libtiff-dev libwebp-dev libxml2-dev libfontconfig1-dev libfreetype6-dev libltdl-dev liblcms2-dev libopenjp2-7-dev libheif-dev libzstd-dev liblzma-dev
+      - name: Build Linux ImageMagick
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: |
+          curl -fsSL "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/${IM_VERSION}.tar.gz" -o /tmp/imagemagick.tar.gz
+          tar -xzf /tmp/imagemagick.tar.gz -C /tmp
+          cd "/tmp/ImageMagick-${IM_VERSION}"
+          ./configure --prefix="$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64" --with-quantum-depth=16 --with-modules --with-raw=yes --without-perl --without-x
+          make -j"$(nproc)"
+          make install
+          cp -L /usr/lib/x86_64-linux-gnu/libraw*.so* "$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64/lib/"
+          if [ -d "$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64/lib/ImageMagick-7.1.2" ]; then
+            mv "$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64/lib/ImageMagick-7.1.2" "$GITHUB_WORKSPACE/tooling/imagemagick/linux-x64/lib/ImageMagick"
+          fi
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-imagemagick p7zip
+      - name: Stage Windows ImageMagick
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64"
+          cp -a /ucrt64/bin/. "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/"
+          cp -a /ucrt64/lib "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/"
+          cp -a /ucrt64/etc "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/"
+          cp -a /ucrt64/bin/libraw*.dll "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/lib/"
+          module_dir=$(find "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/lib" -maxdepth 1 -type d -name 'ImageMagick-*' | head -n 1)
+          mv "$module_dir" "$GITHUB_WORKSPACE/tooling/imagemagick/win-x64/lib/ImageMagick"
+      - name: Install macOS ImageMagick
+        if: runner.os == 'macOS'
+        run: |
+          brew tap-new local/wasmagick-formulae --no-git
+          install -m 644 "$GITHUB_WORKSPACE/tooling/homebrew/imagemagick-full@${IM_VERSION}.rb" "$(brew --repository local/wasmagick-formulae)/Formula/imagemagick-full@${IM_VERSION}.rb"
+          brew install --build-from-source --skip-link "local/wasmagick-formulae/imagemagick-full@${IM_VERSION}"
+      - run: npm ci
+      - run: npm run stage:webview
+      - name: Verify staged Sharp runtime
+        run: node -e "require('./src-tauri/resources/desktop-runtime/node_modules/sharp')({create:{width:1,height:1,channels:3,background:'#f00'}}).png().toBuffer().catch(e => { console.error(e); process.exit(1); })"
+      - run: npx vitest run test/webview-worker.test.ts
+      - run: npx tauri build --verbose --bundles ${{ matrix.bundles }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webview-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage

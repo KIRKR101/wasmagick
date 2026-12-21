@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { SvelteKitPWA } from '@vite-pwa/sveltekit';
 
-const isElectron = process.env.ELECTRON === '1';
+const isDesktop = process.env.DESKTOP === '1';
 
 const pwaPlugin = SvelteKitPWA({
 	registerType: 'autoUpdate',
@@ -101,7 +101,7 @@ const pwaPlugin = SvelteKitPWA({
 });
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit(), ...(isElectron ? [] : [pwaPlugin])],
+	plugins: [tailwindcss(), sveltekit(), ...(isDesktop ? [] : [pwaPlugin])],
 	test: {
 		expect: { requireAssertions: true },
 		include: ['src/**/*.{test,spec}.{js,ts}', 'test/**/*.{test,spec}.{js,ts}'],

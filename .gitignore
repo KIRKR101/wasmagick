@@ -24,6 +24,7 @@ test/*-diff*.png
 # ImageMagick binaries (downloaded by tooling/setup-imagemagick.ts)
 tooling/imagemagick/
 tooling/webp/
+tooling/node-runtime/
 
 # Staged native bundle for electron-builder (tooling/stage-native-bundle.ts)
 native-bundle/
@@ -64,3 +65,8 @@ static/sw.js.map
 static/workbox-*.js
 static/workbox-*.js.map
 static/registerSW.js
+
+# Generated Tauri build files and bundled native dependencies
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/resources/

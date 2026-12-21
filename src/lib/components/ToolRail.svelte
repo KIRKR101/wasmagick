@@ -17,7 +17,7 @@
 	import HoverTooltip from './controls/HoverTooltip.svelte';
 	import TruncatedText from './controls/TruncatedText.svelte';
 	import UndoRedoButtons from './controls/UndoRedoButtons.svelte';
-	import { shortcutModifier } from '$lib/shortcuts';
+	import { altModifier, shortcutModifier } from '$lib/shortcuts';
 	import Keyboard from 'phosphor-svelte/lib/Keyboard';
 	import ArrowCounterClockwise from 'phosphor-svelte/lib/ArrowCounterClockwise';
 	import GearSix from 'phosphor-svelte/lib/GearSix';
@@ -307,8 +307,8 @@
 			{@const summary = sectionSummary(item.id)}
 			<HoverTooltip
 				label={summary
-					? `${item.label} (Alt+${item.shortcut}) - ${summary}`
-					: `${item.label} (Alt+${item.shortcut})`}
+					? `${item.label} (${altModifier}+${item.shortcut}) - ${summary}`
+					: `${item.label} (${altModifier}+${item.shortcut})`}
 				side="right"
 				triggerClass="w-full"
 			>
@@ -318,7 +318,7 @@
 					item.id
 						? 'font-semibold text-foreground'
 						: 'text-muted-foreground'}"
-					aria-label="{item.label} (Alt+{item.shortcut})"
+					aria-label={`${item.label} (${altModifier}+${item.shortcut})${item.dirty ? ', modified' : ''}`}
 					aria-pressed={activeSection === item.id}
 				>
 					<span class="inline-flex items-center gap-1.5 truncate"
@@ -326,20 +326,6 @@
 							>{item.label}</span
 						></span
 					>
-					<div class="flex shrink-0 items-center gap-1">
-						<span
-							class="w-3 text-center text-xs text-muted-foreground/60 {item.dirty
-								? ''
-								: 'invisible'}"
-							aria-hidden={item.dirty ? undefined : true}>^</span
-						>
-						{#if summary}
-							<span
-								class="block max-w-24 truncate text-[11px] font-normal text-muted-foreground normal-case hover:text-foreground"
-								aria-hidden="true">{summary}</span
-							>
-						{/if}
-					</div>
 				</button>
 			</HoverTooltip>
 		{/each}
@@ -485,12 +471,12 @@
 			/>
 
 			<HoverTooltip
-				label={`Keyboard shortcuts (${shortcutModifier}+Shift+?)`}
+				label={`Keyboard shortcuts (${shortcutModifier}+Shift+/)`}
 				triggerClass="w-full"
 			>
 				<button
 					onclick={onToggleShortcuts}
-					aria-label={`Keyboard shortcuts (${shortcutModifier}+Shift+?)`}
+					aria-label={`Keyboard shortcuts (${shortcutModifier}+Shift+/)`}
 					class="group flex w-full cursor-pointer items-center justify-between text-left text-muted-foreground transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
 				>
 					<span class="inline-flex items-center gap-1.5 truncate"

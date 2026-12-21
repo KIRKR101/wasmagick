@@ -56,9 +56,7 @@
 		<div class="space-y-3">
 			<div class="grid grid-cols-2 gap-3">
 				<div class="flex flex-col gap-2">
-					<span class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-						>Format</span
-					>
+					<span class="text-[11px] tracking-wide text-muted-foreground uppercase">Format</span>
 					<Select type="single" bind:value={magick.settings.imageFormat}>
 						<SelectTrigger class="h-9 w-full font-mono text-xs uppercase">
 							{magick.settings.imageFormat}
@@ -94,6 +92,7 @@
 					</div>
 					<div class="flex h-9 items-center">
 						<Slider
+							label="Quality"
 							type="multiple"
 							bind:value={magick.settings.quality}
 							min={1}
@@ -109,7 +108,6 @@
 				<ToggleRow
 					id="exp-strip-meta"
 					label="Strip Metadata"
-					description="Remove EXIF / profiles"
 					bind:checked={magick.settings.stripMeta}
 				/>
 			</div>
@@ -119,9 +117,7 @@
 	<!-- Output preview -->
 	{#if magick.processedImageUrl}
 		<div class="mobile-section-card border border-divider bg-transparent p-3">
-			<div class="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-				Result
-			</div>
+			<div class="mb-4 font-sans text-sm font-semibold text-foreground">Result</div>
 			<div class="space-y-1 font-mono text-xs">
 				<div class="flex justify-between">
 					<span class="text-muted-foreground">Dimensions</span>
@@ -150,9 +146,7 @@
 	<ToggleRow id="exp-show-exif" label="Show EXIF" chevron bind:checked={showExif} />
 	{#if showExif}
 		<div class="mobile-section-card border border-divider bg-transparent p-3">
-			<div class="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-				EXIF
-			</div>
+			<div class="mb-4 font-sans text-sm font-semibold text-foreground">EXIF</div>
 			{#if magick.exifLoading}
 				<div class="space-y-1 font-mono text-xs">
 					<span class="text-muted-foreground">Reading EXIF…</span>

@@ -27,12 +27,14 @@ import {
 	readdirSync,
 	readFileSync,
 	cpSync,
-	statSync
+	statSync,
+	mkdtempSync
 } from 'node:fs';
-import { execSync, spawnSync } from 'node:child_process';
+import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { join, dirname, basename, delimiter } from 'node:path';
 import { tmpdir } from 'node:os';
 import { describeRawCapability, isRawCapable } from './raw-support.js';
+import { nativeSlug, type NativeSlug as Slug } from './native-platform.js';
 
 const IM_VERSION = '7.1.2-37';
 const TOOL_DIR = join(import.meta.dirname, 'imagemagick');
@@ -47,6 +49,7 @@ const WIN_URL = `https://github.com/ImageMagick/ImageMagick/releases/download/${
 
 const WEBP_URLS: Record<Slug, string> = {
 	'linux-x64': `https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-${WEBP_VERSION}-linux-x86-64.tar.gz`,
+	'linux-arm64': `https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-${WEBP_VERSION}-linux-aarch64.tar.gz`,
 	'win-x64': `https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-${WEBP_VERSION}-windows-x64.zip`,
 	'mac-arm64': `https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-${WEBP_VERSION}-mac-arm64.tar.gz`,
 	'mac-x64': `https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-${WEBP_VERSION}-mac-x86-64.tar.gz`
@@ -66,14 +69,6 @@ const MAC_TARBALL_CANDIDATES: Record<string, string[]> = {
 
 const FONT_URL =
 	'https://raw.githubusercontent.com/openmaptiles/fonts/master/roboto/Roboto-Regular.ttf';
-
-type Slug = 'linux-x64' | 'win-x64' | 'mac-arm64' | 'mac-x64';
-
-function slugFor(os: string, arch: string): Slug {
-	if (os === 'win32') return 'win-x64';
-	if (os === 'darwin') return arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
-	return 'linux-x64';
-}
 
 function slugBin(slug: Slug): string {
 	const root = join(TOOL_DIR, slug);
@@ -388,6 +383,7 @@ function ensureWebpTools(slug: Slug): void {
 	}
 
 	const destination = webpToolDir(slug);
+
 	const archive = join(tmpdir(), `wasmagick-webp-${slug}.${slug === 'win-x64' ? 'zip' : 'tar.gz'}`);
 	const extracted = join(tmpdir(), `wasmagick-webp-${slug}-extract`);
 	rmSync(destination, { recursive: true, force: true });
@@ -441,6 +437,53 @@ function download(url: string, dest: string): boolean {
 		return true;
 	} catch {
 		return false;
+	}
+}
+
+/** Build ImageMagick from source on Linux ARM64. */
+function buildLinuxSource(url: string, directory: string, prefix: string, options: string[]): void {
+	if (process.platform !== 'linux' || process.arch !== 'arm64') {
+		throw new Error('Linux ARM64 native tools must be built on a Linux ARM64 host.');
+	}
+	const temporary = mkdtempSync(join(tmpdir(), 'wasmagick-source-'));
+	const archive = join(temporary, 'source.tar.gz');
+	try {
+		if (!download(url, archive)) throw new Error(`Download failed: ${url}`);
+		execFileSync('tar', ['-xzf', archive, '-C', temporary], { stdio: 'inherit' });
+		const cwd = join(temporary, directory);
+		execFileSync(join(cwd, 'configure'), [`--prefix=${prefix}`, ...options], {
+			cwd,
+			stdio: 'inherit'
+		});
+		execFileSync('make', ['-j2'], { cwd, stdio: 'inherit' });
+		execFileSync('make', ['install'], { cwd, stdio: 'inherit' });
+	} finally {
+		rmSync(temporary, { recursive: true, force: true });
+	}
+}
+
+function ensureLinuxArm64(slugDir: string): void {
+	const bin = join(slugDir, 'bin', 'magick');
+	dropStaleCache(slugDir, bin);
+	if (!existsSync(bin)) {
+		console.log(`Building ImageMagick ${IM_VERSION} for Linux ARM64...`);
+		buildLinuxSource(
+			`https://github.com/ImageMagick/ImageMagick/archive/refs/tags/${IM_VERSION}.tar.gz`,
+			`ImageMagick-${IM_VERSION}`,
+			slugDir,
+			[
+				'--with-quantum-depth=16',
+				'--with-modules',
+				'--with-raw=yes',
+				'--without-perl',
+				'--without-x'
+			]
+		);
+	}
+	const versioned = join(slugDir, 'lib', 'ImageMagick-7.1.2');
+	const canonical = join(slugDir, 'lib', 'ImageMagick');
+	if (existsSync(versioned) && !existsSync(canonical)) {
+		execFileSync('mv', [versioned, canonical]);
 	}
 }
 
@@ -998,6 +1041,7 @@ async function downloadFont(): Promise<void> {
 function ensureSlug(slug: Slug): void {
 	const slugDir = join(TOOL_DIR, slug);
 	if (slug === 'linux-x64') ensureLinux(slugDir);
+	else if (slug === 'linux-arm64') ensureLinuxArm64(slugDir);
 	else if (slug === 'win-x64') ensureWindows(slugDir);
 	else {
 		ensureMac(slugDir, slug === 'mac-arm64' ? 'arm64' : 'x64');
@@ -1068,16 +1112,14 @@ function parseArgs(): { slugs: Slug[] } {
 	const osArg = get('os');
 	const archArg = get('arch');
 	if (!osArg && !archArg) {
-		return { slugs: [slugFor(process.platform, process.arch)] };
+		return { slugs: [nativeSlug(process.platform, process.arch)] };
 	}
 	const os =
 		osArg ??
 		(process.platform === 'win32' ? 'win' : process.platform === 'darwin' ? 'mac' : 'linux');
-	const arch =
-		archArg ??
-		(os === 'win' || os === 'linux' ? 'x64' : process.arch === 'arm64' ? 'arm64' : 'x64');
+	const arch = archArg ?? (os === 'win' ? 'x64' : process.arch === 'arm64' ? 'arm64' : 'x64');
 	const slug = `${os}-${arch}` as Slug;
-	if (!['linux-x64', 'win-x64', 'mac-arm64', 'mac-x64'].includes(slug)) {
+	if (!['linux-x64', 'linux-arm64', 'win-x64', 'mac-arm64', 'mac-x64'].includes(slug)) {
 		throw new Error(`Unknown slug: ${slug}`);
 	}
 	return { slugs: [slug] };
@@ -1099,7 +1141,7 @@ for (const slug of slugs) {
 // `--all` prepares foreign-platform bundles that cannot be executed on the
 // current host. Verify the host bundle only; each release runner verifies its
 // own platform before packaging.
-const hostSlug = slugFor(process.platform, process.arch);
+const hostSlug = nativeSlug(process.platform, process.arch);
 if (slugs.includes(hostSlug)) {
 	verifyWebpSupport(hostSlug);
 	verifyTiffSupport(hostSlug);

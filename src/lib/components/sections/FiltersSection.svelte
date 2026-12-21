@@ -66,11 +66,9 @@
 <div class="space-y-5">
 	<!-- Effect preset: most-used creative entry point -->
 	<div class="space-y-2">
-		<span class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-			>Effect Preset</span
-		>
+		<span class="text-xs font-semibold tracking-wide text-foreground uppercase">Effect Preset</span>
 		<Select type="single" bind:value={magick.settings.effect}>
-			<SelectTrigger class="mt-2 h-9 w-full font-mono text-xs">
+			<SelectTrigger class="h-9 w-full font-mono text-xs">
 				{EFFECT_OPTIONS.find((o) => o.value === magick.settings.effect)?.label ??
 					magick.settings.effect}
 			</SelectTrigger>
