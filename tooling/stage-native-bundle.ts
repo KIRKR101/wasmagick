@@ -1,5 +1,5 @@
 /**
- * Stage the native ImageMagick and WebP tool bundles for electron-builder.
+ * Stage the native ImageMagick and WebP tool bundles for desktop packaging.
  *
  * Copies the current platform's canonical build
  * (`tooling/imagemagick/<os>-<arch>/`, with legacy fallbacks) and the
@@ -8,7 +8,7 @@
  * as `<resources>/magick-bundle` (see `electron/magick-native.cjs`).
  *
  * Usage: npx tsx tooling/stage-native-bundle.ts
- * Runs automatically as part of `npm run build:electron`.
+ * Runs automatically as part of `npm run build:webview`.
  */
 
 import {

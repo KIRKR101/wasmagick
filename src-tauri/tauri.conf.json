@@ -7,7 +7,7 @@
     "frontendDist": "../build",
     "devUrl": "http://localhost:5173",
     "beforeDevCommand": "npm run dev -- --port 5173 --strictPort",
-    "beforeBuildCommand": "cross-env ELECTRON=1 npm run build"
+    "beforeBuildCommand": "cross-env DESKTOP=1 npm run build"
   },
   "app": {
     "windows": [
