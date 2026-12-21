@@ -55,9 +55,7 @@
 
 <div class="space-y-5">
 	<div class="space-y-2">
-		<span class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-			>Built-in</span
-		>
+		<span class="text-xs font-semibold tracking-wide text-foreground uppercase">Built-in</span>
 		<div class="mt-2 grid grid-cols-1 gap-1.5">
 			{#each BUILTIN_PRESETS as p (p.id)}
 				{@const active = presets.isBuiltInActive(magick, p)}
@@ -69,10 +67,7 @@
 						: 'border-divider bg-transparent hover:border-foreground/60 hover:bg-muted/30'}"
 				>
 					<span class="min-w-0">
-						<span
-							class="block text-xs font-semibold {active ? 'text-foreground' : 'text-foreground'}"
-							>{p.name}</span
-						>
+						<span class="block text-xs font-semibold text-foreground">{p.name}</span>
 						<span class="block text-[11px] text-muted-foreground">{p.description}</span>
 					</span>
 					<Check
@@ -87,9 +82,7 @@
 
 	<div class="space-y-2 border-t border-border/60 pt-4">
 		<div class="flex items-center gap-1.5">
-			<span class="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase"
-				>My Presets</span
-			>
+			<span class="text-xs font-semibold tracking-wide text-foreground uppercase">My Presets</span>
 		</div>
 
 		<div class="flex gap-2">

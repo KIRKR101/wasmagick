@@ -282,7 +282,6 @@
 			<ToggleRow
 				id="geo-auto-orient"
 				label="Auto Orient"
-				description="Apply EXIF orientation first"
 				bind:checked={magick.settings.autoOrient}
 			/>
 			<div class="grid grid-cols-2 gap-3 border-t border-foreground/10 pt-3">
@@ -331,12 +330,7 @@
 			magick.settings.shaveY != null}
 	>
 		<div class="space-y-3">
-			<ToggleRow
-				id="geo-trim"
-				label="Trim Edges"
-				description="Remove boring borders"
-				bind:checked={magick.settings.trimEdges}
-			/>
+			<ToggleRow id="geo-trim" label="Trim Edges" bind:checked={magick.settings.trimEdges} />
 			<div class="border-t border-foreground/10 pt-3">
 				<div class="mb-1.5 font-mono text-[11px] text-muted-foreground uppercase">Shave (px)</div>
 				<div class="grid grid-cols-2 gap-2">
@@ -384,7 +378,6 @@
 			<ToggleRow
 				id="geo-deskew-crop"
 				label="Auto Crop"
-				description="Trim after straightening"
 				bind:checked={magick.settings.deskewAutoCrop}
 				disabled={magick.settings.deskewThreshold[0] === 0}
 			/>

@@ -173,12 +173,12 @@
 <aside class="flex h-full w-full flex-col border-r border-divider bg-chrome font-mono text-sm">
 	<!-- Header for current section -->
 	<div
-		class="flex items-center justify-between border-b border-divider px-4 py-3 text-xs tracking-wider text-muted-foreground uppercase"
+		class="flex items-center justify-between border-b border-divider px-4 py-3 text-xs tracking-wider uppercase"
 	>
 		<span>{meta.title}</span>
 		{#if meta.reset && meta.dirty}
 			<button
-				class="cursor-pointer px-2 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+				class="cursor-pointer px-2 text-muted-foreground hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
 				onclick={meta.reset}>[<span class="hover:underline">RESET</span>]</button
 			>
 		{/if}
