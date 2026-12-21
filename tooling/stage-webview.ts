@@ -12,6 +12,8 @@ import {
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { familySync } from 'detect-libc';
+import { sharpPackages } from './native-platform.js';
 
 const root = join(import.meta.dirname, '..');
 const destination = join(root, 'src-tauri', 'resources', 'desktop-runtime');
@@ -66,10 +68,15 @@ cpSync(join(cache, stem, 'LICENSE'), join(destination, 'NODE-LICENSE'));
 for (const file of ['webview-worker.cjs', 'magick-native.cjs', 'system-fonts.cjs']) {
 	cpSync(join(root, 'electron', file), join(destination, 'electron', file));
 }
-for (const name of ['sharp', 'detect-libc', 'semver', '@img']) {
+for (const name of ['sharp', 'detect-libc', 'semver']) {
 	cpSync(join(root, 'node_modules', name), join(destination, 'node_modules', name), {
 		recursive: true
 	});
+}
+for (const name of sharpPackages(process.platform, process.arch, familySync())) {
+	const source = join(root, 'node_modules', '@img', name);
+	if (!existsSync(source)) throw new Error(`Required Sharp package not found: @img/${name}`);
+	cpSync(source, join(destination, 'node_modules', '@img', name), { recursive: true });
 }
 cpSync(join(root, 'native-bundle', 'magick'), join(destination, 'magick-bundle'), {
 	recursive: true

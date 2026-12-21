@@ -6,3 +6,13 @@ export function nativeSlug(platform: string, arch: string): NativeSlug {
 	if (platform === 'win32' && arch === 'x64') return 'win-x64';
 	throw new Error(`Unsupported native platform: ${platform}-${arch}`);
 }
+
+export function sharpPackages(platform: string, arch: string, libc: string | null): string[] {
+	nativeSlug(platform, arch);
+	const target = `${platform === 'linux' && libc === 'musl' ? 'linuxmusl' : platform}-${arch}`;
+	return [
+		'colour',
+		`sharp-${target}`,
+		...(platform === 'win32' ? [] : [`sharp-libvips-${target}`])
+	];
+}

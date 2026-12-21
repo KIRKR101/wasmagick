@@ -81,6 +81,8 @@ jobs:
           brew install --build-from-source --skip-link "local/wasmagick-formulae/imagemagick-full@${IM_VERSION}"
       - run: npm ci
       - run: npm run stage:webview
+      - name: Verify staged Sharp runtime
+        run: node -e "require('./src-tauri/resources/desktop-runtime/node_modules/sharp')({create:{width:1,height:1,channels:3,background:'#f00'}}).png().toBuffer().catch(e => { console.error(e); process.exit(1); })"
       - run: npx vitest run test/webview-worker.test.ts
       - run: npx tauri build --verbose --bundles ${{ matrix.bundles }}
       - uses: actions/upload-artifact@v4
