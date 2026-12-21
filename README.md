@@ -22,6 +22,17 @@ The desktop app processes images with a fully bundled native ImageMagick
 binary (no system install needed, no WASM download). The web app and PWA
 keep using the WebAssembly engine.
 
+### Experimental system-webview preview
+
+`npm run dev:webview` and `npm run build:webview` build a separate Tauri
+preview using the operating system webview. The build stages ImageMagick,
+sharp/libvips and a Node worker that reuses the existing native processing
+backend, alongside the browser WASM fallback. The preview has a separate
+application ID and is not yet a replacement for the supported Electron app:
+its desktop integrations and Windows and Linux builds still need end-to-end
+verification. Platform prerequisites are listed in the Tauri development
+documentation.
+
 ### Homebrew (macOS)
 
 ```bash
