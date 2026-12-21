@@ -529,7 +529,8 @@
 				</div>
 				<div class="flex justify-between gap-4">
 					<span class="text-muted-foreground">Runtime</span><span
-						>{window.wasmagick?.runtimeName ?? `Electron ${window.wasmagick?.electronVersion ?? 'Unknown'}`}</span
+						>{window.wasmagick?.runtimeName ??
+							`Electron ${window.wasmagick?.electronVersion ?? 'Unknown'}`}</span
 					>
 				</div>
 			{/if}
