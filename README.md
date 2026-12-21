@@ -27,11 +27,17 @@ keep using the WebAssembly engine.
 `npm run dev:webview` and `npm run build:webview` build a separate Tauri
 preview using the operating system webview. The build stages ImageMagick,
 sharp/libvips and a Node worker that reuses the existing native processing
-backend, alongside the browser WASM fallback. The preview has a separate
-application ID and is not yet a replacement for the supported Electron app:
+backend, alongside the browser WASM fallback. The preview uses the same
+application ID as the Electron app and is not yet a verified replacement:
 its desktop integrations and Windows and Linux builds still need end-to-end
 verification. Platform prerequisites are listed in the Tauri development
 documentation.
+
+For release testing, run the **Build Tauri release candidates** GitHub Actions
+workflow with an existing version tag. It uploads the macOS, Windows, and Linux
+packages as workflow artifacts; it does not publish a release or update Homebrew.
+The normal release workflow continues to publish Electron until the Tauri
+packages and upgrade path have been verified.
 
 ### Homebrew (macOS)
 
