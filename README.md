@@ -18,6 +18,23 @@ sharp/libvips and a Node worker. Image processing happens locally.
 - `npm run dev:webview` — run the desktop app in development.
 - `npm run build:webview` — build the platform installers under `src-tauri/target/release/bundle/`.
 
+On Ubuntu ARM64, desktop setup builds ImageMagick from source.
+Install the Tauri and native build prerequisites first:
+
+```bash
+sudo apt update
+sudo apt install build-essential pkg-config curl libwebkit2gtk-4.1-dev \
+  libayatana-appindicator3-dev librsvg2-dev patchelf libraw-dev libjpeg-dev \
+  libpng-dev libtiff-dev libwebp-dev libxml2-dev libfontconfig1-dev \
+  libfreetype6-dev libltdl-dev liblcms2-dev libopenjp2-7-dev libheif-dev \
+  libzstd-dev liblzma-dev
+```
+
+The first `npm run dev:webview` or `npm run build:webview` takes longer while
+it compiles. Linux ARM64 desktop builds require ARM64 Node and native
+`sharp` dependencies installed on the target system. Published Linux release
+installers currently target x64.
+
 The release workflow builds macOS, Windows and Linux installers and publishes
 them to GitHub Releases. It also updates the Homebrew cask. Run the workflow with
 `dry_run` enabled to build downloadable artifacts without publishing.

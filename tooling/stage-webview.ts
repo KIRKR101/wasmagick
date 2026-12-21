@@ -22,7 +22,7 @@ const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
 if (
 	!['darwin', 'linux', 'win'].includes(platform) ||
 	!['x64', 'arm64'].includes(process.arch) ||
-	(platform !== 'darwin' && arch !== 'x64')
+	(platform === 'win' && arch !== 'x64')
 ) {
 	throw new Error(`Unsupported native webview build target: ${platform}-${arch}`);
 }

@@ -1,11 +1,6 @@
 import { existsSync } from 'node:fs';
 import path, { delimiter } from 'node:path';
-
-function slugFor(): string {
-	if (process.platform === 'win32') return 'win-x64';
-	if (process.platform === 'darwin') return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
-	return 'linux-x64';
-}
+import { nativeSlug } from './native-platform.js';
 
 export function magickCommand(): string {
 	const candidates: string[] = [];
@@ -14,7 +9,7 @@ export function magickCommand(): string {
 		// Legacy setup-imagemagick.ts layout (root-level extract).
 		candidates.push(path.resolve('tooling/imagemagick/magick.exe'));
 	} else {
-		const slug = slugFor();
+		const slug = nativeSlug(process.platform, process.arch);
 		candidates.push(path.resolve(`tooling/imagemagick/${slug}/bin/magick`));
 		if (slug === 'linux-x64') {
 			// Legacy layout (pre-canonical extract).
