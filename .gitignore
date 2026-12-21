@@ -24,6 +24,7 @@ test/*-diff*.png
 # ImageMagick binaries (downloaded by tooling/setup-imagemagick.ts)
 tooling/imagemagick/
 tooling/webp/
+tooling/node-runtime/
 
 # Staged native bundle for electron-builder (tooling/stage-native-bundle.ts)
 native-bundle/

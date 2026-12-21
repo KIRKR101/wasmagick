@@ -30,7 +30,10 @@
 		"dev:electron": "concurrently -k \"npm run dev -- --port 5173 --strictPort\" \"wait-on http://localhost:5173 && electron . --dev\"",
 		"dev:electron:native": "npm run setup:imagemagick && concurrently -k \"npm run dev -- --port 5173 --strictPort\" \"wait-on http://localhost:5173 && electron . --dev\"",
 		"build:electron": "npm run setup:imagemagick && npm run stage:native && cross-env ELECTRON=1 npm run build && electron-builder",
-		"build:electron:dir": "npm run setup:imagemagick && npm run stage:native && cross-env ELECTRON=1 npm run build && electron-builder --dir"
+		"build:electron:dir": "npm run setup:imagemagick && npm run stage:native && cross-env ELECTRON=1 npm run build && electron-builder --dir",
+		"dev:webview": "npm run stage:webview && tauri dev",
+		"build:webview": "npm run stage:webview && tauri build",
+		"stage:webview": "npm run setup:imagemagick && npm run stage:native && tsx tooling/stage-webview.ts"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^2.0.3",
@@ -44,6 +47,8 @@
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/typography": "^0.5.19",
 		"@tailwindcss/vite": "^4.1.18",
+		"@tauri-apps/api": "^2.13.0",
+		"@tauri-apps/cli": "^2.13.1",
 		"@types/node": "^24",
 		"@types/pixelmatch": "^5.2.6",
 		"@types/pngjs": "^6.0.5",

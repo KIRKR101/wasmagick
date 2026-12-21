@@ -123,6 +123,8 @@ declare global {
 	interface WasmagickElectronApi {
 		readonly platform: string;
 		readonly electronVersion: string;
+		readonly runtimeName?: 'System webview';
+		readonly nativeWindowDecorations?: boolean;
 		markReady(): Promise<void>;
 		listSystemFonts(): Promise<WasmagickSystemFont[]>;
 		readSystemFont(postscriptName: string): Promise<WasmagickSystemFontData | null>;
