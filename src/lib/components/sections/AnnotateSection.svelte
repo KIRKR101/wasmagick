@@ -74,9 +74,6 @@
 				}
 			}
 			localFonts = getLocalFonts();
-			if (magick.settings.annotateFontFamily === 'Roboto-Regular' && localFonts.length > 0) {
-				magick.settings.annotateFontFamily = localFonts[0].value;
-			}
 		} catch (err) {
 			if ((err as DOMException)?.name !== 'AbortError') {
 				console.warn('Local font loading failed:', err);
