@@ -1,190 +1,166 @@
 {
-  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "WASMagick",
-  "version": "0.0.8",
-  "identifier": "com.wasmagick.app",
-  "build": {
-    "frontendDist": "../build",
-    "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm run dev -- --port 5173 --strictPort",
-    "beforeBuildCommand": "cross-env DESKTOP=1 npm run build"
-  },
-  "app": {
-    "windows": [
-      {
-        "title": "WASMagick",
-        "width": 1440,
-        "height": 900,
-        "minWidth": 900,
-        "minHeight": 600,
-        "url": "editor",
-        "dragDropEnabled": false
-      }
-    ],
-    "security": {
-      "csp": null
-    },
-    "withGlobalTauri": true
-  },
-  "bundle": {
-    "active": true,
-    "targets": "all",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ],
-    "android": {
-      "debugApplicationIdSuffix": ".debug"
-    },
-    "resources": {
-      "resources/desktop-runtime/": "desktop-runtime/"
-    },
-    "fileAssociations": [
-      {
-        "ext": [
-          "png"
-        ],
-        "mimeType": "image/png",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "jpg",
-          "jpeg"
-        ],
-        "mimeType": "image/jpeg",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "gif"
-        ],
-        "mimeType": "image/gif",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "webp"
-        ],
-        "mimeType": "image/webp",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "bmp"
-        ],
-        "mimeType": "image/bmp",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "tif",
-          "tiff"
-        ],
-        "mimeType": "image/tiff",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "avif"
-        ],
-        "mimeType": "image/avif",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "svg"
-        ],
-        "mimeType": "image/svg+xml",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "ico"
-        ],
-        "mimeType": "image/x-icon",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "heic"
-        ],
-        "mimeType": "image/heic",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "heif"
-        ],
-        "mimeType": "image/heif",
-        "name": "Image",
-        "role": "Editor",
-        "rank": "Alternate"
-      },
-      {
-        "ext": [
-          "3fr",
-          "arw",
-          "cr2",
-          "cr3",
-          "crw",
-          "dcr",
-          "dng",
-          "erf",
-          "fff",
-          "iiq",
-          "k25",
-          "kdc",
-          "mef",
-          "mos",
-          "mrw",
-          "nef",
-          "nrw",
-          "orf",
-          "pef",
-          "raf",
-          "raw",
-          "rmf",
-          "rw2",
-          "rwl",
-          "sr2",
-          "srf",
-          "srw",
-          "x3f"
-        ],
-        "name": "Camera RAW image",
-        "role": "Editor",
-        "rank": "Alternate"
-      }
-    ],
-    "category": "Photography",
-    "windows": {
-      "nsis": {
-        "installerHooks": "installer-hooks.nsh"
-      }
-    }
-  }
+	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+	"productName": "WASMagick",
+	"version": "0.0.8",
+	"identifier": "com.wasmagick.app",
+	"build": {
+		"frontendDist": "../build",
+		"devUrl": "http://localhost:5173",
+		"beforeDevCommand": "npm run dev -- --port 5173 --strictPort",
+		"beforeBuildCommand": "cross-env DESKTOP=1 npm run build"
+	},
+	"app": {
+		"windows": [
+			{
+				"title": "WASMagick",
+				"width": 1440,
+				"height": 900,
+				"minWidth": 900,
+				"minHeight": 600,
+				"url": "editor",
+				"dragDropEnabled": false
+			}
+		],
+		"security": {
+			"csp": null
+		},
+		"withGlobalTauri": true
+	},
+	"bundle": {
+		"active": true,
+		"targets": "all",
+		"icon": [
+			"icons/32x32.png",
+			"icons/128x128.png",
+			"icons/128x128@2x.png",
+			"icons/icon.icns",
+			"icons/icon.ico"
+		],
+		"android": {
+			"debugApplicationIdSuffix": ".debug"
+		},
+		"resources": {
+			"resources/desktop-runtime/": "desktop-runtime/"
+		},
+		"fileAssociations": [
+			{
+				"ext": ["png"],
+				"mimeType": "image/png",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["jpg", "jpeg"],
+				"mimeType": "image/jpeg",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["gif"],
+				"mimeType": "image/gif",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["webp"],
+				"mimeType": "image/webp",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["bmp"],
+				"mimeType": "image/bmp",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["tif", "tiff"],
+				"mimeType": "image/tiff",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["avif"],
+				"mimeType": "image/avif",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["svg"],
+				"mimeType": "image/svg+xml",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["ico"],
+				"mimeType": "image/x-icon",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["heic"],
+				"mimeType": "image/heic",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": ["heif"],
+				"mimeType": "image/heif",
+				"name": "Image",
+				"role": "Editor",
+				"rank": "Alternate"
+			},
+			{
+				"ext": [
+					"3fr",
+					"arw",
+					"cr2",
+					"cr3",
+					"crw",
+					"dcr",
+					"dng",
+					"erf",
+					"fff",
+					"iiq",
+					"k25",
+					"kdc",
+					"mef",
+					"mos",
+					"mrw",
+					"nef",
+					"nrw",
+					"orf",
+					"pef",
+					"raf",
+					"raw",
+					"rmf",
+					"rw2",
+					"rwl",
+					"sr2",
+					"srf",
+					"srw",
+					"x3f"
+				],
+				"name": "Camera RAW image",
+				"role": "Editor",
+				"rank": "Alternate"
+			}
+		],
+		"category": "Photography",
+		"windows": {
+			"nsis": {
+				"installerHooks": "installer-hooks.nsh"
+			}
+		}
+	}
 }
