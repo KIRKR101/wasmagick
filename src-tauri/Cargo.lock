@@ -3897,7 +3897,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wasmagick-webview-preview"
+name = "wasmagick"
 version = "0.0.8"
 dependencies = [
  "base64 0.22.1",

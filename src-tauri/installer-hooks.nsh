@@ -1,11 +1,11 @@
 !macro WEBVIEW_CONTEXT_MENU EXT
-  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagickWebviewPreview" "MUIVerb" "Edit with WASMagick Webview Preview"
-  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagickWebviewPreview" "Icon" "$INSTDIR\wasmagick-webview-preview.exe"
-  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagickWebviewPreview\command" "" '"$INSTDIR\wasmagick-webview-preview.exe" "%1"'
+  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagick" "MUIVerb" "Edit with WASMagick"
+  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagick" "Icon" "$INSTDIR\wasmagick.exe"
+  WriteRegStr SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagick\command" "" '"$INSTDIR\wasmagick.exe" "%1"'
 !macroend
 
 !macro WEBVIEW_REMOVE_CONTEXT_MENU EXT
-  DeleteRegKey SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagickWebviewPreview"
+  DeleteRegKey SHCTX "Software\Classes\SystemFileAssociations\.${EXT}\shell\WASMagick"
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL

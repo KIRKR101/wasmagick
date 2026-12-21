@@ -1,7 +1,7 @@
 [package]
-name = "wasmagick-webview-preview"
+name = "wasmagick"
 version = "0.0.8"
-description = "Experimental system-webview preview of WASMagick"
+description = "WASMagick desktop image editor"
 authors = ["WASMagick contributors"]
 license = "MIT"
 repository = ""
