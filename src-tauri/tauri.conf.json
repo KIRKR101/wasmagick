@@ -152,6 +152,7 @@
 					"x3f"
 				],
 				"name": "WASMagick.CameraRAW",
+				"contentTypes": ["public.camera-raw-image"],
 				"role": "Editor",
 				"rank": "Alternate"
 			}
