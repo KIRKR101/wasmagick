@@ -14,7 +14,7 @@
 	import { resolveInitialTheme } from '$lib/theme';
 	import { usesShortcutModifier } from '$lib/shortcuts';
 	import { toast } from '$lib/components/ui/sonner';
-	import { formatBytes } from '$lib/utils';
+	import { formatBytes, isSettingsDirty } from '$lib/utils';
 	import type { EditorSection } from '$lib/editor-types';
 	import type { AnnotationPlacement } from '$lib/annotation-utils';
 
@@ -381,6 +381,56 @@
 		}
 	}
 
+	function handleMenuAction(action: string): void {
+		if (settingsOpen || showShortcuts || guard.pending) return;
+		switch (action) {
+			case 'open':
+				void window.wasmagick?.openImage();
+				break;
+			case 'close-image':
+				if (magick.originalImageUrl) guard.requestClose(closeCurrent);
+				break;
+			case 'process':
+				processCurrent();
+				break;
+			case 'cancel':
+				cancelCurrent();
+				break;
+			case 'save':
+				void downloadCurrent();
+				break;
+			case 'undo':
+				void handleUndo();
+				break;
+			case 'redo':
+				void handleRedo();
+				break;
+			case 'reset':
+				magick.resetSettings();
+				break;
+			case 'zoom-in':
+				viewport?.zoomIn();
+				break;
+			case 'zoom-out':
+				viewport?.zoomOut();
+				break;
+			case 'fit':
+				viewport?.resetView();
+				break;
+			case 'split':
+				viewport?.toggleSplitCompare();
+				break;
+			case 'settings':
+				settingsOpen = true;
+				break;
+			case 'shortcuts':
+				showShortcuts = true;
+				break;
+		}
+	}
+
+	onMount(() => window.wasmagick?.onMenuAction?.(handleMenuAction));
+
 	async function handleGlobalDrop(e: DragEvent) {
 		e.preventDefault();
 		globalDragging = false;
@@ -443,6 +493,9 @@
 			hasUnsavedEdits: magick.hasUnsavedEdits,
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
+			hasAdjustments: isSettingsDirty(magick.settings),
+			isLoading: magick.isLoading,
+			modalOpen: settingsOpen || showShortcuts || guard.pending != null,
 			fileName: magick.originalImageUrl ? magick.originalName : ''
 		});
 	});

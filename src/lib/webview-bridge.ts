@@ -38,13 +38,37 @@ export function installWebviewBridge(): void {
 		return;
 	const appWindow = getCurrentWindow();
 	const listeners = new Set<(payload: WasmagickFilePayload) => void>();
+	const menuListeners = new Set<(action: string) => void>();
+	let menuState: WasmagickMenuState | undefined;
+	const isTextEditing = () => {
+		const element = document.activeElement;
+		return (
+			element instanceof HTMLElement &&
+			(element.isContentEditable ||
+				element instanceof HTMLInputElement ||
+				element instanceof HTMLTextAreaElement)
+		);
+	};
+	const updateMenu = () => {
+		if (menuState)
+			void invoke('editor_state', { state: { ...menuState, textEditing: isTextEditing() } });
+	};
+	document.addEventListener('focusin', updateMenu);
+	document.addEventListener('focusout', () => queueMicrotask(updateMenu));
 	const dispatchFile = (value: unknown) => {
 		const file = decode(value) as WasmagickFilePayload;
 		for (const listener of listeners) listener(file);
 	};
 	const eventsReady = Promise.all([
 		listen('wasmagick-open-file', (event) => dispatchFile(event.payload)),
-		listen('wasmagick-open-dialog', () => void window.wasmagick?.openImage())
+		listen('wasmagick-open-dialog', () => void window.wasmagick?.openImage()),
+		listen<string>('wasmagick-menu-action', (event) => {
+			if ((event.payload === 'undo' || event.payload === 'redo') && isTextEditing()) {
+				document.execCommand(event.payload);
+				return;
+			}
+			for (const listener of menuListeners) listener(event.payload);
+		})
 	]);
 	const call = async <T>(method: string, payload?: unknown): Promise<T> =>
 		decode(await invoke('native_call', { method, payload: encode(payload ?? null) })) as T;
@@ -85,7 +109,8 @@ export function installWebviewBridge(): void {
 			void appWindow.setTheme(dark ? 'dark' : 'light');
 		},
 		updateMenuState: (state) => {
-			void invoke('editor_state', { state });
+			menuState = state;
+			updateMenu();
 		},
 		minimizeWindow: () => {
 			void appWindow.minimize();
@@ -108,6 +133,10 @@ export function installWebviewBridge(): void {
 			listeners.add(callback);
 			return () => listeners.delete(callback);
 		},
+		onMenuAction: (callback) => {
+			menuListeners.add(callback);
+			return () => menuListeners.delete(callback);
+		}
 	};
 	document.addEventListener(
 		'click',

@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+mod macos_menu;
 mod native;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -217,6 +219,28 @@ struct MenuUpdate {
 #[tauri::command]
 fn editor_state(app: tauri::AppHandle, state: MenuUpdate) {
     *app.state::<DesktopState>().dirty.lock().unwrap() = state.has_unsaved_edits;
+    #[cfg(target_os = "macos")]
+    if let Some(menu) = app.try_state::<macos_menu::EditorMenu>() {
+        let has_export = app
+            .state::<DesktopState>()
+            .last_saved
+            .lock()
+            .unwrap()
+            .is_some();
+        menu.update(
+            macos_menu::EditorMenuState {
+                has_image: state.has_image,
+                has_processed_image: state.has_processed_image,
+                can_undo: state.can_undo,
+                can_redo: state.can_redo,
+                has_adjustments: state.has_adjustments,
+                is_loading: state.is_loading,
+                text_editing: state.text_editing,
+                modal_open: state.modal_open,
+            },
+            has_export,
+        );
+    }
     if let Some(window) = app.get_webview_window("main") {
         let suffix = if state.file_name.is_empty() {
             String::new()
@@ -263,6 +287,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
+        .on_menu_event(|app, event| {
+            #[cfg(target_os = "macos")]
+            macos_menu::handle_event(app, event.id().as_ref());
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        })
         .plugin(tauri::plugin::Builder::<tauri::Wry>::new("navigation-guard")
             .on_navigation(|_, url| {
                 let host = url.host_str().unwrap_or("");
@@ -290,6 +320,8 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            macos_menu::EditorMenu::install(app)?;
             let resource = app.path().resource_dir()?.join("desktop-runtime");
             let development =
                 PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/desktop-runtime");

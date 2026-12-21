@@ -38,6 +38,9 @@ declare global {
 		hasUnsavedEdits: boolean;
 		canUndo: boolean;
 		canRedo: boolean;
+		hasAdjustments?: boolean;
+		isLoading?: boolean;
+		modalOpen?: boolean;
 		fileName?: string;
 	}
 
@@ -155,6 +158,7 @@ declare global {
 		isMaximized(): Promise<boolean>;
 		onMaximizeChange(callback: (maximized: boolean) => void): () => void;
 		onOpenFile(callback: (payload: WasmagickFilePayload) => void): () => void;
+		onMenuAction?(callback: (action: string) => void): () => void;
 	}
 
 	interface BeforeInstallPromptEvent extends Event {
