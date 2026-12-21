@@ -82,7 +82,7 @@ jobs:
       - run: npm ci
       - run: npm run stage:webview
       - run: npx vitest run test/webview-worker.test.ts
-      - run: npx tauri build --bundles ${{ matrix.bundles }}
+      - run: npx tauri build --verbose --bundles ${{ matrix.bundles }}
       - uses: actions/upload-artifact@v4
         with:
           name: webview-${{ runner.os }}-${{ runner.arch }}
