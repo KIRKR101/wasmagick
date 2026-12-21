@@ -22,6 +22,34 @@
   !insertmacro WEBVIEW_CONTEXT_MENU ico
   !insertmacro WEBVIEW_CONTEXT_MENU heic
   !insertmacro WEBVIEW_CONTEXT_MENU heif
+  !insertmacro WEBVIEW_CONTEXT_MENU 3fr
+  !insertmacro WEBVIEW_CONTEXT_MENU arw
+  !insertmacro WEBVIEW_CONTEXT_MENU cr2
+  !insertmacro WEBVIEW_CONTEXT_MENU cr3
+  !insertmacro WEBVIEW_CONTEXT_MENU crw
+  !insertmacro WEBVIEW_CONTEXT_MENU dcr
+  !insertmacro WEBVIEW_CONTEXT_MENU dng
+  !insertmacro WEBVIEW_CONTEXT_MENU erf
+  !insertmacro WEBVIEW_CONTEXT_MENU fff
+  !insertmacro WEBVIEW_CONTEXT_MENU iiq
+  !insertmacro WEBVIEW_CONTEXT_MENU k25
+  !insertmacro WEBVIEW_CONTEXT_MENU kdc
+  !insertmacro WEBVIEW_CONTEXT_MENU mef
+  !insertmacro WEBVIEW_CONTEXT_MENU mos
+  !insertmacro WEBVIEW_CONTEXT_MENU mrw
+  !insertmacro WEBVIEW_CONTEXT_MENU nef
+  !insertmacro WEBVIEW_CONTEXT_MENU nrw
+  !insertmacro WEBVIEW_CONTEXT_MENU orf
+  !insertmacro WEBVIEW_CONTEXT_MENU pef
+  !insertmacro WEBVIEW_CONTEXT_MENU raf
+  !insertmacro WEBVIEW_CONTEXT_MENU raw
+  !insertmacro WEBVIEW_CONTEXT_MENU rmf
+  !insertmacro WEBVIEW_CONTEXT_MENU rw2
+  !insertmacro WEBVIEW_CONTEXT_MENU rwl
+  !insertmacro WEBVIEW_CONTEXT_MENU sr2
+  !insertmacro WEBVIEW_CONTEXT_MENU srf
+  !insertmacro WEBVIEW_CONTEXT_MENU srw
+  !insertmacro WEBVIEW_CONTEXT_MENU x3f
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
@@ -38,4 +66,32 @@
   !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU ico
   !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU heic
   !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU heif
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU 3fr
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU arw
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU cr2
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU cr3
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU crw
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU dcr
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU dng
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU erf
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU fff
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU iiq
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU k25
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU kdc
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU mef
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU mos
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU mrw
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU nef
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU nrw
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU orf
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU pef
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU raf
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU raw
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU rmf
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU rw2
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU rwl
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU sr2
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU srf
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU srw
+  !insertmacro WEBVIEW_REMOVE_CONTEXT_MENU x3f
 !macroend

@@ -46,77 +46,77 @@
 			{
 				"ext": ["png"],
 				"mimeType": "image/png",
-				"name": "Image",
+				"name": "WASMagick.PNG",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["jpg", "jpeg"],
 				"mimeType": "image/jpeg",
-				"name": "Image",
+				"name": "WASMagick.JPEG",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["gif"],
 				"mimeType": "image/gif",
-				"name": "Image",
+				"name": "WASMagick.GIF",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["webp"],
 				"mimeType": "image/webp",
-				"name": "Image",
+				"name": "WASMagick.WebP",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["bmp"],
 				"mimeType": "image/bmp",
-				"name": "Image",
+				"name": "WASMagick.BMP",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["tif", "tiff"],
 				"mimeType": "image/tiff",
-				"name": "Image",
+				"name": "WASMagick.TIFF",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["avif"],
 				"mimeType": "image/avif",
-				"name": "Image",
+				"name": "WASMagick.AVIF",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["svg"],
 				"mimeType": "image/svg+xml",
-				"name": "Image",
+				"name": "WASMagick.SVG",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["ico"],
 				"mimeType": "image/x-icon",
-				"name": "Image",
+				"name": "WASMagick.ICO",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["heic"],
 				"mimeType": "image/heic",
-				"name": "Image",
+				"name": "WASMagick.HEIC",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
 			{
 				"ext": ["heif"],
 				"mimeType": "image/heif",
-				"name": "Image",
+				"name": "WASMagick.HEIF",
 				"role": "Editor",
 				"rank": "Alternate"
 			},
@@ -151,7 +151,7 @@
 					"srw",
 					"x3f"
 				],
-				"name": "Camera RAW image",
+				"name": "WASMagick.CameraRAW",
 				"role": "Editor",
 				"rank": "Alternate"
 			}
