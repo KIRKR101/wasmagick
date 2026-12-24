@@ -989,7 +989,7 @@
 				onpointerdown={(e) => e.stopPropagation()}
 				onpointerup={(e) => e.stopPropagation()}
 				onpointerleave={(e) => e.stopPropagation()}
-				class="pointer-events-auto absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 animate-in items-center gap-0 border border-divider bg-chrome/85 px-1 font-mono text-[11px] backdrop-blur-sm duration-200 fade-in slide-in-from-bottom-2 md:flex"
+				class="pointer-events-auto absolute bottom-3 left-1/2 z-20 hidden -translate-x-1/2 animate-in items-center gap-0 border border-divider bg-chrome/85 px-1 font-mono text-[11px] backdrop-blur-sm duration-200 fade-in slide-in-from-bottom-2 min-[1200px]:flex"
 			>
 				<HoverTooltip label={`Zoom out (${shortcutModifier}+-)`} side="top">
 					<button
