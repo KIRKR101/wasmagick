@@ -644,6 +644,7 @@
 	}
 
 	function onPointerDown(e: PointerEvent) {
+		if (e.pointerType === 'touch') return;
 		if (showPlaceholder || previewUnavailable || e.button !== 0 || cropActive) return;
 		if (annotationPlacementActive && annotationMenuActive) {
 			e.preventDefault();
@@ -663,7 +664,7 @@
 	}
 
 	function onPointerMove(e: PointerEvent) {
-		if (!isPanning || cropActive) return;
+		if (e.pointerType === 'touch' || !isPanning || cropActive) return;
 		imageX = initialImageX + (e.clientX - startPointerX);
 		imageY = initialImageY + (e.clientY - startPointerY);
 	}
@@ -678,7 +679,8 @@
 		isPanning = false;
 	}
 
-	function onPointerUp() {
+	function onPointerUp(e: PointerEvent) {
+		if (e.pointerType === 'touch') return;
 		finishPan();
 	}
 
@@ -689,6 +691,8 @@
 	let touchPanInitialImageX = 0;
 	let touchPanInitialImageY = 0;
 	let lastTouchDistance = $state<number | null>(null);
+	let lastTouchCenterX = 0;
+	let lastTouchCenterY = 0;
 
 	function onTouchStart(e: TouchEvent) {
 		if (showPlaceholder || previewUnavailable || cropActive) return;
@@ -711,11 +715,13 @@
 			const dx = e.touches[0].clientX - e.touches[1].clientX;
 			const dy = e.touches[0].clientY - e.touches[1].clientY;
 			lastTouchDistance = Math.sqrt(dx * dx + dy * dy);
+			lastTouchCenterX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+			lastTouchCenterY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
 		}
 	}
 
 	function onTouchMove(e: TouchEvent) {
-		if (showPlaceholder || previewUnavailable) return;
+		if (showPlaceholder || previewUnavailable || cropActive) return;
 		if (touchMode === 'pan' && e.touches.length >= 1) {
 			e.preventDefault();
 			imageX = touchPanInitialImageX + (e.touches[0].clientX - touchPanStartX);
@@ -727,9 +733,14 @@
 			const newDistance = Math.sqrt(dx * dx + dy * dy);
 			const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
 			const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-			const scaleFactor = newDistance / lastTouchDistance;
-			zoomAt(centerX, centerY, currentZoom * scaleFactor);
+			if (lastTouchDistance > 0 && newDistance > 0) {
+				zoomAt(lastTouchCenterX, lastTouchCenterY, currentZoom * (newDistance / lastTouchDistance));
+			}
+			imageX += centerX - lastTouchCenterX;
+			imageY += centerY - lastTouchCenterY;
 			lastTouchDistance = newDistance;
+			lastTouchCenterX = centerX;
+			lastTouchCenterY = centerY;
 		}
 	}
 
@@ -832,7 +843,10 @@
 		onpointerdown={onPointerDown}
 		onpointermove={onPointerMove}
 		onpointerup={onPointerUp}
-		onpointerleave={finishPan}
+		onpointercancel={onPointerUp}
+		onpointerleave={(e) => {
+			if (e.pointerType !== 'touch' && capturedPointerId === null) finishPan();
+		}}
 		ontouchstart={onTouchStart}
 		ontouchmove={onTouchMove}
 		ontouchend={onTouchEnd}
