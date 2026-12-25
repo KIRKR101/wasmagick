@@ -167,33 +167,38 @@ export function hitTestHandle(
 	};
 
 	// 1. Corner handles (exact hit zones)
+	let nearestCorner: string | null = null;
+	let nearestDistance = Infinity;
 	for (const [name, pt] of Object.entries(handlePositions)) {
 		const dx = screenPt.x - pt.x;
 		const dy = screenPt.y - pt.y;
-		if (Math.abs(dx) <= hitRadius && Math.abs(dy) <= hitRadius) {
-			return name;
+		const distance = dx * dx + dy * dy;
+		if (Math.abs(dx) <= hitRadius && Math.abs(dy) <= hitRadius && distance < nearestDistance) {
+			nearestCorner = name;
+			nearestDistance = distance;
 		}
 	}
+	if (nearestCorner) return nearestCorner;
 
 	// 2. Edge bands - wider hit zones along each border, excluding corners
-	const inTopBand = screenPt.y >= y - edgeBand && screenPt.y <= y + edgeBand;
-	const inBottomBand = screenPt.y >= y + h - edgeBand && screenPt.y <= y + h + edgeBand;
-	const inLeftBand = screenPt.x >= x - edgeBand && screenPt.x <= x + edgeBand;
-	const inRightBand = screenPt.x >= x + w - edgeBand && screenPt.x <= x + w + edgeBand;
-	const isHorizCorner = (px: number) =>
-		(px >= x - hitRadius && px <= x + hitRadius) ||
-		(px >= x + w - hitRadius && px <= x + w + hitRadius);
-	const isVertCorner = (py: number) =>
-		(py >= y - hitRadius && py <= y + hitRadius) ||
-		(py >= y + h - hitRadius && py <= y + h + hitRadius);
+	const px = screenPt.x - x;
+	const py = screenPt.y - y;
+	const topDistance = Math.abs(py);
+	const bottomDistance = Math.abs(py - h);
+	const leftDistance = Math.abs(px);
+	const rightDistance = Math.abs(px - w);
+	const horizontalDistance = px >= 0 && px <= w ? Math.min(topDistance, bottomDistance) : Infinity;
+	const verticalDistance = py >= 0 && py <= h ? Math.min(leftDistance, rightDistance) : Infinity;
 
-	if (inTopBand && !isHorizCorner(screenPt.x)) return 'n';
-	if (inBottomBand && !isHorizCorner(screenPt.x)) return 's';
-	if (inLeftBand && !isVertCorner(screenPt.y)) return 'w';
-	if (inRightBand && !isVertCorner(screenPt.y)) return 'e';
+	if (horizontalDistance <= edgeBand && horizontalDistance <= verticalDistance) {
+		return topDistance <= bottomDistance ? 'n' : 's';
+	}
+	if (verticalDistance <= edgeBand) {
+		return leftDistance <= rightDistance ? 'w' : 'e';
+	}
 
 	// 3. Interior - moving
-	if (screenPt.x >= x && screenPt.x <= x + w && screenPt.y >= y && screenPt.y <= y + h) {
+	if (px >= 0 && px <= w && py >= 0 && py <= h) {
 		return 'move';
 	}
 

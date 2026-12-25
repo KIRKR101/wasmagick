@@ -82,6 +82,7 @@
 	let interaction = $state<'idle' | 'drawing' | 'moving' | 'resizing'>('idle');
 	let activeHandle = $state<string | null>(null);
 	let hoveredHandle = $state<string | null>(null);
+	let activePointerId: number | null = null;
 	let startScreenX = 0;
 	let startScreenY = 0;
 	let startCrop = $state<CropRect>({ x: 0, y: 0, w: 0, h: 0 });
@@ -142,7 +143,7 @@
 	// --- Pointer handlers ---
 
 	function onPointerDown(e: PointerEvent) {
-		if (e.button !== 0) return;
+		if (!e.isPrimary || e.button !== 0 || activePointerId !== null) return;
 		e.preventDefault();
 		e.stopPropagation();
 
@@ -162,21 +163,10 @@
 				const screenPt = viewportPoint(e.clientX, e.clientY);
 				const hit = hitTestHandle(screenPt, cropScreen, hitRadius);
 
-				if (hit && hit !== 'move') {
-					interaction = 'resizing';
-					activeHandle = hit;
-					startScreenX = e.clientX;
-					startScreenY = e.clientY;
-					startCrop = { ...cropRect };
-					overlayRef?.setPointerCapture(e.pointerId);
-					return;
-				}
-				if (hit === 'move') {
-					interaction = 'moving';
-					startScreenX = e.clientX;
-					startScreenY = e.clientY;
-					startCrop = { ...cropRect };
-					overlayRef?.setPointerCapture(e.pointerId);
+				if (hit) {
+					interaction = hit === 'move' ? 'moving' : 'resizing';
+					activeHandle = hit === 'move' ? null : hit;
+					beginDrag(e, cropRect);
 					return;
 				}
 
@@ -190,10 +180,16 @@
 		}
 
 		interaction = 'drawing';
+		const initialRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+		cropRect = initialRect;
+		beginDrag(e, initialRect);
+	}
+
+	function beginDrag(e: PointerEvent, rect: CropRect) {
 		startScreenX = e.clientX;
 		startScreenY = e.clientY;
-		startCrop = { x: pt.x, y: pt.y, w: 0, h: 0 };
-		cropRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+		startCrop = { ...rect };
+		activePointerId = e.pointerId;
 		overlayRef?.setPointerCapture(e.pointerId);
 	}
 
@@ -212,6 +208,7 @@
 			return;
 		}
 
+		if (e.pointerId !== activePointerId) return;
 		e.preventDefault();
 		e.stopPropagation();
 
@@ -289,24 +286,30 @@
 	}
 
 	function onPointerUp(e: PointerEvent) {
-		if (interaction !== 'idle') {
-			e.preventDefault();
-			e.stopPropagation();
+		if (e.pointerId !== activePointerId) return;
+		e.preventDefault();
+		e.stopPropagation();
 
-			if (interaction === 'drawing' && cropRect) {
-				// Minimum size check
-				if (cropRect.w < MIN_CROP_PX || cropRect.h < MIN_CROP_PX) {
-					cropRect = null;
-				}
-			}
-
-			interaction = 'idle';
-			activeHandle = null;
-
-			if (overlayRef?.hasPointerCapture(e.pointerId)) {
-				overlayRef.releasePointerCapture(e.pointerId);
-			}
+		if (
+			interaction === 'drawing' &&
+			cropRect &&
+			(cropRect.w < MIN_CROP_PX || cropRect.h < MIN_CROP_PX)
+		) {
+			cropRect = null;
 		}
+		finishInteraction();
+	}
+
+	function onPointerCancel(e: PointerEvent) {
+		if (e.pointerId !== activePointerId) return;
+		cropRect = interaction === 'drawing' ? null : { ...startCrop };
+		finishInteraction();
+	}
+
+	function finishInteraction() {
+		activePointerId = null;
+		interaction = 'idle';
+		activeHandle = null;
 	}
 
 	function onPointerLeave() {
@@ -386,8 +389,7 @@
 		if (resetKey !== _resetKey) {
 			_resetKey = resetKey;
 			cropRect = null;
-			interaction = 'idle';
-			activeHandle = null;
+			finishInteraction();
 		}
 	});
 
@@ -400,11 +402,13 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={overlayRef}
-	class="absolute inset-0 z-30"
+	class="absolute inset-0 z-30 touch-none"
 	style="cursor: {currentCursor}"
 	onpointerdown={onPointerDown}
 	onpointermove={onPointerMove}
 	onpointerup={onPointerUp}
+	onpointercancel={onPointerCancel}
+	onlostpointercapture={onPointerCancel}
 	onpointerleave={onPointerLeave}
 >
 	<svg class="absolute inset-0 h-full w-full" style="pointer-events: none">

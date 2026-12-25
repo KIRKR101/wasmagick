@@ -6,6 +6,7 @@ import {
 	normalizeRect,
 	ensurePositiveDimensions,
 	fitCropToImage,
+	hitTestHandle,
 	computeCropPreview,
 	computeCropStepOffset
 } from './crop-utils';
@@ -33,6 +34,23 @@ function settings(patch: Partial<MagickSettings>): MagickSettings {
 		...patch
 	} as MagickSettings;
 }
+
+describe('hitTestHandle', () => {
+	it('stops resize bands at the ends of the crop edges', () => {
+		const crop = rect(40, 40, 80, 60);
+		expect(hitTestHandle({ x: 150, y: 40 }, crop)).toBeNull();
+		expect(hitTestHandle({ x: 40, y: 130 }, crop)).toBeNull();
+		expect(hitTestHandle({ x: 80, y: 32 }, crop)).toBe('n');
+		expect(hitTestHandle({ x: 48, y: 70 }, crop)).toBe('w');
+		expect(hitTestHandle({ x: 80, y: 70 }, crop)).toBe('move');
+	});
+
+	it('selects the nearest resize target when hit zones overlap', () => {
+		expect(hitTestHandle({ x: 49, y: 40 }, rect(40, 40, 10, 60))).toBe('ne');
+		expect(hitTestHandle({ x: 80, y: 56 }, rect(40, 40, 80, 20))).toBe('s');
+		expect(hitTestHandle({ x: 56, y: 80 }, rect(40, 40, 20, 80))).toBe('e');
+	});
+});
 
 describe('normalizeRect', () => {
 	it('normalises any corner order', () => {
