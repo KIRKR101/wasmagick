@@ -4,11 +4,10 @@ import {
 	clampMoveToImage,
 	constrainAspect,
 	normalizeRect,
-	ensurePositiveDimensions,
-	fitCropToImage,
 	hitTestHandle,
 	computeCropPreview,
-	roundCropToImage
+	roundCropToImage,
+	resizeCropToImage
 } from './crop-utils';
 import type { CropRect } from './crop-utils';
 import type { MagickSettings } from './types';
@@ -137,28 +136,35 @@ describe('constrainAspect', () => {
 	});
 });
 
-describe('ensurePositiveDimensions', () => {
-	it.each([
-		[rect(20, 0, -10, 30), rect(10, 0, 10, 30)],
-		[rect(0, 20, 30, -10), rect(0, 10, 30, 10)]
-	] as const)('normalizes negative dimensions in %o', (input, expected) => {
-		expect(ensurePositiveDimensions(input)).toEqual(expected);
-	});
-});
-
-describe('fitCropToImage', () => {
-	it('keeps the aspect ratio within the image', () => {
-		const result = fitCropToImage(rect(10, 10, 100, 40), 1, 'nw', 100, 100);
-		expect(result.w).toBe(result.h);
-		expect(result.x + result.w).toBeLessThanOrEqual(100);
-		expect(result.y + result.h).toBeLessThanOrEqual(100);
+describe('resizeCropToImage', () => {
+	it('allows small selections to move even with touch-sized resize zones', () => {
+		const crop = rect(40, 40, 10, 8);
+		expect(hitTestHandle({ x: 45, y: 44 }, crop, 22)).toBe('move');
+		expect(hitTestHandle({ x: 45, y: 55 }, crop, 22)).toBe('s');
 	});
 
-	it('clamps the dragged corner when overshooting the image', () => {
-		const result = fitCropToImage(rect(10, 10, 200, 200), 1, 'nw', 100, 100);
-		expect(result.w).toBe(90);
-		expect(result.h).toBe(90);
-		expect(result).toEqual(rect(10, 10, 90, 90));
+	it('grows a locked crop from an edge around the opposite midpoint', () => {
+		expect(resizeCropToImage(rect(20, 20, 20, 20), 'e', 10, 0, 1, 100, 100)).toEqual(
+			rect(20, 15, 30, 30)
+		);
+		expect(resizeCropToImage(rect(20, 20, 20, 20), 'n', 0, -10, 1, 100, 100)).toEqual(
+			rect(15, 10, 30, 30)
+		);
+	});
+
+	it('retains the opposite corner when a drag crosses it or hits the bounds', () => {
+		expect(resizeCropToImage(rect(20, 20, 20, 10), 'nw', 80, 80, null, 100, 100)).toEqual(
+			rect(39, 29, 1, 1)
+		);
+		expect(resizeCropToImage(rect(20, 20, 20, 10), 'nw', -100, -100, 2, 100, 100)).toEqual(
+			rect(0, 10, 40, 20)
+		);
+	});
+
+	it('fits a locked edge drag to the available space on both axes', () => {
+		expect(resizeCropToImage(rect(10, 0, 20, 10), 'e', 100, 0, 2, 100, 100)).toEqual(
+			rect(10, 0, 20, 10)
+		);
 	});
 });
 

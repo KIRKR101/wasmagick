@@ -165,7 +165,9 @@ export function hitTestHandle(
 	hitRadius: number = 8
 ): string | null {
 	const { x, y, w, h } = cropScreen;
-	const edgeBand = hitRadius * 2;
+	const edgeBand = Math.min(22, hitRadius * 2);
+	const cornerRadiusX = Math.min(hitRadius, w / 3);
+	const cornerRadiusY = Math.min(hitRadius, h / 3);
 
 	const handlePositions: Record<string, Point> = {
 		nw: { x, y },
@@ -181,7 +183,11 @@ export function hitTestHandle(
 		const dx = screenPt.x - pt.x;
 		const dy = screenPt.y - pt.y;
 		const distance = dx * dx + dy * dy;
-		if (Math.abs(dx) <= hitRadius && Math.abs(dy) <= hitRadius && distance < nearestDistance) {
+		if (
+			Math.abs(dx) <= (screenPt.x >= x && screenPt.x <= x + w ? cornerRadiusX : hitRadius) &&
+			Math.abs(dy) <= (screenPt.y >= y && screenPt.y <= y + h ? cornerRadiusY : hitRadius) &&
+			distance < nearestDistance
+		) {
 			nearestCorner = name;
 			nearestDistance = distance;
 		}
@@ -198,10 +204,14 @@ export function hitTestHandle(
 	const horizontalDistance = px >= 0 && px <= w ? Math.min(topDistance, bottomDistance) : Infinity;
 	const verticalDistance = py >= 0 && py <= h ? Math.min(leftDistance, rightDistance) : Infinity;
 
-	if (horizontalDistance <= edgeBand && horizontalDistance <= verticalDistance) {
+	const horizontalHit =
+		horizontalDistance <= (py >= 0 && py <= h ? Math.min(edgeBand, h / 3) : edgeBand);
+	const verticalHit =
+		verticalDistance <= (px >= 0 && px <= w ? Math.min(edgeBand, w / 3) : edgeBand);
+	if (horizontalHit && (!verticalHit || horizontalDistance <= verticalDistance)) {
 		return topDistance <= bottomDistance ? 'n' : 's';
 	}
-	if (verticalDistance <= edgeBand) {
+	if (verticalHit) {
 		return leftDistance <= rightDistance ? 'w' : 'e';
 	}
 
@@ -241,120 +251,57 @@ export function handleCursor(handle: string): string {
 	}
 }
 
-/**
- * Get the anchor point opposite to a given handle.
- * Used for aspect-ratio-constrained resizing: the opposite corner stays fixed.
- */
-export function oppositeAnchor(handle: string): 'nw' | 'ne' | 'se' | 'sw' {
-	switch (handle) {
-		case 'nw':
-			return 'se';
-		case 'ne':
-			return 'sw';
-		case 'se':
-			return 'nw';
-		case 'sw':
-			return 'ne';
-		case 'n':
-			return 'se'; // vertical resize: anchor bottom
-		case 's':
-			return 'nw'; // vertical resize: anchor top
-		case 'e':
-			return 'nw'; // horizontal resize: anchor left
-		case 'w':
-			return 'ne'; // horizontal resize: anchor right
-		default:
-			return 'nw';
-	}
-}
-
-/**
- * Resize a crop rect based on a handle drag.
- * `handle` determines which edge/corner moves.
- * `dx`, `dy` are the drag deltas in image pixel space.
- * `original` is the crop rect before the resize started.
- */
-export function resizeFromHandle(
-	original: CropRect,
+/** Resize from a corner or edge, retaining the opposite corner or edge midpoint. */
+export function resizeCropToImage(
+	crop: CropRect,
 	handle: string,
 	dx: number,
-	dy: number
+	dy: number,
+	ratio: number | null,
+	imageWidth: number,
+	imageHeight: number
 ): CropRect {
-	let { x, y, w, h } = original;
+	const horizontal = handle.includes('e') ? 1 : handle.includes('w') ? -1 : 0;
+	const vertical = handle.includes('s') ? 1 : handle.includes('n') ? -1 : 0;
+	const anchorX = crop.x + (crop.w * (1 - horizontal)) / 2;
+	const anchorY = crop.y + (crop.h * (1 - vertical)) / 2;
+	const maxWidth =
+		horizontal === 0
+			? 2 * Math.min(anchorX, imageWidth - anchorX)
+			: horizontal > 0
+				? imageWidth - anchorX
+				: anchorX;
+	const maxHeight =
+		vertical === 0
+			? 2 * Math.min(anchorY, imageHeight - anchorY)
+			: vertical > 0
+				? imageHeight - anchorY
+				: anchorY;
+	let w = crop.w + dx * horizontal;
+	let h = crop.h + dy * vertical;
 
-	switch (handle) {
-		case 'nw':
-			x += dx;
-			y += dy;
-			w -= dx;
-			h -= dy;
-			break;
-		case 'n':
-			y += dy;
-			h -= dy;
-			break;
-		case 'ne':
-			w += dx;
-			y += dy;
-			h -= dy;
-			break;
-		case 'e':
-			w += dx;
-			break;
-		case 'se':
-			w += dx;
-			h += dy;
-			break;
-		case 's':
-			h += dy;
-			break;
-		case 'sw':
-			x += dx;
-			w -= dx;
-			h += dy;
-			break;
-		case 'w':
-			x += dx;
-			w -= dx;
-			break;
+	if (ratio) {
+		// For a corner, project the pointer onto the aspect-ratio diagonal.
+		// Edge handles use their own axis and grow around the opposite midpoint.
+		const requestedWidth =
+			vertical === 0
+				? w
+				: horizontal === 0
+					? h * ratio
+					: ((w * ratio + h) * ratio) / (ratio * ratio + 1);
+		const max = Math.min(maxWidth, maxHeight * ratio);
+		w = Math.min(max, Math.max(1, ratio, requestedWidth));
+		h = w / ratio;
+	} else {
+		w = Math.min(maxWidth, Math.max(1, w));
+		h = Math.min(maxHeight, Math.max(1, h));
 	}
-
-	return { x, y, w, h };
-}
-
-/**
- * Ensure a crop rect has positive dimensions, flipping axis if dragged past origin.
- */
-export function ensurePositiveDimensions(crop: CropRect): CropRect {
-	let { x, y, w, h } = crop;
-	if (w < 0) {
-		x += w;
-		w = -w;
-	}
-	if (h < 0) {
-		y += h;
-		h = -h;
-	}
-	return { x, y, w, h };
-}
-
-/**
- * Fit a crop rect to image bounds while preserving aspect ratio and anchor.
- * Clamping can break the ratio (reduces one dimension but not the other),
- * so we apply constrain + clamp twice to converge.
- */
-export function fitCropToImage(
-	crop: CropRect,
-	ratio: number,
-	anchor: 'nw' | 'ne' | 'se' | 'sw',
-	imageW: number,
-	imageH: number
-): CropRect {
-	let rect = constrainAspect(crop, ratio, anchor);
-	rect = clampCropToImage(rect, imageW, imageH);
-	rect = constrainAspect(rect, ratio, anchor);
-	rect = clampCropToImage(rect, imageW, imageH);
-	return rect;
+	return {
+		x: anchorX - (w * (1 - horizontal)) / 2,
+		y: anchorY - (h * (1 - vertical)) / 2,
+		w,
+		h
+	};
 }
 
 /**

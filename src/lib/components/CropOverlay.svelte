@@ -9,18 +9,19 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import {
 		normalizeRect,
 		clampCropToImage,
 		hitTestHandle,
 		handleCursor,
-		oppositeAnchor,
-		resizeFromHandle,
+		resizeCropToImage,
 		screenToImage,
-		ensurePositiveDimensions,
-		fitCropToImage,
+		constrainAspect,
+		roundCropToImage,
 		clampMoveToImage,
-		type CropRect
+		type CropRect,
+		type Point
 	} from '$lib/crop-utils';
 
 	let {
@@ -30,11 +31,8 @@
 		imageX,
 		imageY,
 		viewportRef,
-		fullResolutionScaleX = 1,
-		fullResolutionScaleY = 1,
 		aspectRatio: aspectPreset = 'free',
 		initialCrop = null,
-		resetKey = null,
 		onConfirm,
 		onCancel,
 		onChange = () => {},
@@ -46,18 +44,13 @@
 		imageX: number;
 		imageY: number;
 		viewportRef: HTMLDivElement;
-		fullResolutionScaleX?: number;
-		fullResolutionScaleY?: number;
 		aspectRatio?: string;
 		initialCrop?: { x: number; y: number; w: number; h: number } | null;
-		resetKey?: string | null;
 		onConfirm: (crop: CropRect) => void;
 		onCancel: () => void;
 		onChange?: (crop: CropRect | null) => void;
 		onAspectRatioChange?: (preset: string) => void;
 	} = $props();
-
-	const MIN_CROP_PX = 10;
 
 	let _maskId = nextMaskId();
 	let cropRect = $state<CropRect | null>(null);
@@ -69,7 +62,7 @@
 	$effect(() => {
 		if (seededInitial) return;
 		seededInitial = true;
-		if (initialCrop && initialCrop.w > MIN_CROP_PX && initialCrop.h > MIN_CROP_PX) {
+		if (initialCrop && initialCrop.w > 0 && initialCrop.h > 0) {
 			cropRect = { ...initialCrop };
 		}
 	});
@@ -83,8 +76,8 @@
 	let activeHandle = $state<string | null>(null);
 	let hoveredHandle = $state<string | null>(null);
 	let activePointerId: number | null = null;
-	let startScreenX = 0;
-	let startScreenY = 0;
+	let startPoint: Point = { x: 0, y: 0 };
+	let dragCropBefore: CropRect | null = null;
 	let startCrop = $state<CropRect>({ x: 0, y: 0, w: 0, h: 0 });
 	let currentCursor = $state('crosshair');
 
@@ -102,13 +95,24 @@
 		return preset?.value ?? null;
 	});
 
+	let viewportWidth = $state(0);
+	let viewportHeight = $state(0);
+
+	$effect(() => {
+		const observer = new ResizeObserver(([entry]) => {
+			viewportWidth = entry.contentRect.width;
+			viewportHeight = entry.contentRect.height;
+		});
+		observer.observe(viewportRef);
+		return () => observer.disconnect();
+	});
+
 	// Convert crop rect from image coords to screen coords for rendering
 	let cropScreen = $derived.by(() => {
 		if (!cropRect || !viewportRef) return null;
-		const rect = viewportRef.getBoundingClientRect();
 		const scale = zoom / 100;
-		const centerX = rect.width / 2;
-		const centerY = rect.height / 2;
+		const centerX = viewportWidth / 2;
+		const centerY = viewportHeight / 2;
 		return {
 			x: (cropRect.x - imageWidth / 2) * scale + imageX + centerX,
 			y: (cropRect.y - imageHeight / 2) * scale + imageY + centerY,
@@ -116,20 +120,19 @@
 			h: cropRect.h * scale
 		};
 	});
-	let fullResolutionCrop = $derived(
-		cropRect
-			? {
-					x: cropRect.x * fullResolutionScaleX,
-					y: cropRect.y * fullResolutionScaleY,
-					w: cropRect.w * fullResolutionScaleX,
-					h: cropRect.h * fullResolutionScaleY
-				}
+	let selection = $derived(
+		cropRect && cropRect.w > 0 && cropRect.h > 0
+			? roundCropToImage(cropRect, imageWidth, imageHeight)
 			: null
 	);
 
 	let handleSize = $derived(Math.max(6, Math.min(10, 8 * (zoom / 100))));
 	let hitRadius = $derived(handleSize + 4);
 	let overlayRef = $state<HTMLDivElement | null>(null);
+
+	$effect(() => {
+		overlayRef?.focus({ preventScroll: true });
+	});
 
 	function getViewportRect(): DOMRect {
 		return viewportRef!.getBoundingClientRect();
@@ -146,6 +149,7 @@
 		if (!e.isPrimary || e.button !== 0 || activePointerId !== null) return;
 		e.preventDefault();
 		e.stopPropagation();
+		overlayRef?.focus({ preventScroll: true });
 
 		const pt = screenToImage(
 			e.clientX,
@@ -161,33 +165,27 @@
 		if (cropRect && interaction === 'idle') {
 			if (cropScreen) {
 				const screenPt = viewportPoint(e.clientX, e.clientY);
-				const hit = hitTestHandle(screenPt, cropScreen, hitRadius);
+				const hit = hitTestHandle(screenPt, cropScreen, e.pointerType === 'touch' ? 22 : hitRadius);
 
 				if (hit) {
 					interaction = hit === 'move' ? 'moving' : 'resizing';
 					activeHandle = hit === 'move' ? null : hit;
-					beginDrag(e, cropRect);
-					return;
-				}
-
-				if (cropRect.w >= MIN_CROP_PX && cropRect.h >= MIN_CROP_PX) {
-					onConfirm(cropRect);
+					beginDrag(e, cropRect, pt);
 					return;
 				}
 			}
-
-			cropRect = null;
 		}
+		if (pt.x < 0 || pt.x > imageWidth || pt.y < 0 || pt.y > imageHeight) return;
 
+		dragCropBefore = cropRect;
 		interaction = 'drawing';
 		const initialRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
 		cropRect = initialRect;
-		beginDrag(e, initialRect);
+		beginDrag(e, initialRect, pt);
 	}
 
-	function beginDrag(e: PointerEvent, rect: CropRect) {
-		startScreenX = e.clientX;
-		startScreenY = e.clientY;
+	function beginDrag(e: PointerEvent, rect: CropRect, point: Point) {
+		startPoint = point;
 		startCrop = { ...rect };
 		activePointerId = e.pointerId;
 		overlayRef?.setPointerCapture(e.pointerId);
@@ -222,44 +220,24 @@
 			imageWidth,
 			imageHeight
 		);
-		const startPt = screenToImage(
-			startScreenX,
-			startScreenY,
-			getViewportRect(),
-			zoom,
-			imageX,
-			imageY,
-			imageWidth,
-			imageHeight
-		);
 
 		if (interaction === 'drawing') {
 			let rect: CropRect;
 
 			if (lockedRatio) {
-				rect = {
-					x: startPt.x,
-					y: startPt.y,
-					w: pt.x - startPt.x,
-					h: pt.y - startPt.y
-				};
-
-				let anchor: 'nw' | 'ne' | 'se' | 'sw' = 'nw';
-				if (rect.w < 0 && rect.h >= 0) anchor = 'ne';
-				else if (rect.w < 0 && rect.h < 0) anchor = 'se';
-				else if (rect.w >= 0 && rect.h < 0) anchor = 'sw';
-
-				rect = ensurePositiveDimensions(rect);
-				rect = fitCropToImage(rect, lockedRatio, anchor, imageWidth, imageHeight);
+				const dx = pt.x - startPoint.x;
+				const dy = pt.y - startPoint.y;
+				const handle = `${dy < 0 ? 'n' : 's'}${dx < 0 ? 'w' : 'e'}`;
+				rect = resizeCropToImage(startCrop, handle, dx, dy, lockedRatio, imageWidth, imageHeight);
 			} else {
-				rect = normalizeRect(startPt.x, startPt.y, pt.x, pt.y);
+				rect = normalizeRect(startPoint.x, startPoint.y, pt.x, pt.y);
 			}
 
 			rect = clampCropToImage(rect, imageWidth, imageHeight);
 			cropRect = rect;
 		} else if (interaction === 'moving') {
-			const dx = pt.x - startPt.x;
-			const dy = pt.y - startPt.y;
+			const dx = pt.x - startPoint.x;
+			const dy = pt.y - startPoint.y;
 			let newRect: CropRect = {
 				x: startCrop.x + dx,
 				y: startCrop.y + dy,
@@ -269,19 +247,17 @@
 			newRect = clampMoveToImage(newRect, imageWidth, imageHeight);
 			cropRect = newRect;
 		} else if (interaction === 'resizing' && activeHandle) {
-			const dx = pt.x - startPt.x;
-			const dy = pt.y - startPt.y;
-			let newRect = resizeFromHandle(startCrop, activeHandle, dx, dy);
-			newRect = ensurePositiveDimensions(newRect);
-
-			if (lockedRatio) {
-				const anchor = oppositeAnchor(activeHandle);
-				newRect = fitCropToImage(newRect, lockedRatio, anchor, imageWidth, imageHeight);
-			} else {
-				newRect = clampCropToImage(newRect, imageWidth, imageHeight);
-			}
-
-			cropRect = newRect;
+			const dx = pt.x - startPoint.x;
+			const dy = pt.y - startPoint.y;
+			cropRect = resizeCropToImage(
+				startCrop,
+				activeHandle,
+				dx,
+				dy,
+				lockedRatio,
+				imageWidth,
+				imageHeight
+			);
 		}
 	}
 
@@ -290,24 +266,19 @@
 		e.preventDefault();
 		e.stopPropagation();
 
-		if (
-			interaction === 'drawing' &&
-			cropRect &&
-			(cropRect.w < MIN_CROP_PX || cropRect.h < MIN_CROP_PX)
-		) {
-			cropRect = null;
-		}
+		if (interaction === 'drawing' && !selection) cropRect = dragCropBefore;
 		finishInteraction();
 	}
 
 	function onPointerCancel(e: PointerEvent) {
 		if (e.pointerId !== activePointerId) return;
-		cropRect = interaction === 'drawing' ? null : { ...startCrop };
+		cropRect = interaction === 'drawing' ? dragCropBefore : { ...startCrop };
 		finishInteraction();
 	}
 
 	function finishInteraction() {
 		activePointerId = null;
+		dragCropBefore = null;
 		interaction = 'idle';
 		activeHandle = null;
 	}
@@ -323,86 +294,75 @@
 
 	function onKeyDown(e: KeyboardEvent) {
 		if (
-			e.target instanceof Element &&
-			e.target.closest('input, textarea, select, button, [role=slider], [contenteditable=true]')
+			e.isComposing ||
+			e.ctrlKey ||
+			e.metaKey ||
+			(e.target instanceof Element &&
+				e.target.closest(
+					'input, textarea, select, button, [role=slider], [role=dialog], [contenteditable]'
+				))
 		)
 			return;
+
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
 			onCancel();
 			return;
 		}
-		if (e.key === 'Enter') {
+		if (e.key === 'Enter' && selection && interaction === 'idle') {
 			e.preventDefault();
 			e.stopPropagation();
-			if (cropRect && cropRect.w >= MIN_CROP_PX && cropRect.h >= MIN_CROP_PX) {
-				onConfirm(cropRect);
-			}
+			onConfirm(selection);
 			return;
 		}
-		if (!cropRect) return;
-		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+		if (!cropRect || interaction !== 'idle') return;
 
 		const step = e.shiftKey ? 10 : 1;
-		let moved = false;
-		let newRect = { ...cropRect };
-
-		switch (e.key) {
-			case 'ArrowLeft':
-				newRect.x -= step;
-				moved = true;
-				break;
-			case 'ArrowRight':
-				newRect.x += step;
-				moved = true;
-				break;
-			case 'ArrowUp':
-				newRect.y -= step;
-				moved = true;
-				break;
-			case 'ArrowDown':
-				newRect.y += step;
-				moved = true;
-				break;
-		}
-		if (moved) {
-			e.preventDefault();
-			e.stopPropagation();
-			cropRect = clampMoveToImage(newRect, imageWidth, imageHeight);
-		}
+		const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+		const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+		if (!dx && !dy) return;
+		e.preventDefault();
+		e.stopPropagation();
+		cropRect = e.altKey
+			? resizeCropToImage(cropRect, dx ? 'e' : 's', dx, dy, lockedRatio, imageWidth, imageHeight)
+			: clampMoveToImage(
+					{ ...cropRect, x: cropRect.x + dx, y: cropRect.y + dy },
+					imageWidth,
+					imageHeight
+				);
 	}
+
+	let previousRatio: number | null | undefined;
+	$effect(() => {
+		const ratio = lockedRatio;
+		const changed = previousRatio !== undefined && previousRatio !== ratio;
+		previousRatio = ratio;
+		const rect = untrack(() => cropRect);
+		if (!changed || !ratio || !rect) return;
+		const resized = constrainAspect(rect, ratio, 'nw');
+		cropRect = {
+			...resized,
+			x: rect.x + (rect.w - resized.w) / 2,
+			y: rect.y + (rect.h - resized.h) / 2
+		};
+	});
 
 	// Global keyboard listener
 	$effect(() => {
 		window.addEventListener('keydown', onKeyDown, true);
 		return () => window.removeEventListener('keydown', onKeyDown, true);
 	});
-
-	// svelte-ignore state_referenced_locally
-	let _resetKey = $state(resetKey);
-
-	// Reset the selection when the displayed image itself is replaced. Keyed on
-	// the image URL rather than dimensions so the initial dimension discovery
-	// after a remount (0 → natural size) doesn't wipe a restored selection.
-	$effect(() => {
-		if (resetKey !== _resetKey) {
-			_resetKey = resetKey;
-			cropRect = null;
-			finishInteraction();
-		}
-	});
-
-	// Expose crop rect for external read
-	export function getCropRect(): CropRect | null {
-		return cropRect;
-	}
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	bind:this={overlayRef}
-	class="absolute inset-0 z-30 touch-none"
+	role="region"
+	aria-label="Crop selection"
+	aria-describedby={`${_maskId}-keys`}
+	tabindex="0"
+	class="absolute inset-0 z-30 touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
 	style="cursor: {currentCursor}"
 	onpointerdown={onPointerDown}
 	onpointermove={onPointerMove}
@@ -411,6 +371,10 @@
 	onlostpointercapture={onPointerCancel}
 	onpointerleave={onPointerLeave}
 >
+	<span id={`${_maskId}-keys`} class="sr-only">
+		Drag to select. Use arrow keys to move, Alt and arrow keys to resize, Enter to apply, and Escape
+		to cancel.
+	</span>
 	<svg class="absolute inset-0 h-full w-full" style="pointer-events: none">
 		<defs>
 			<mask id={_maskId}>
@@ -538,13 +502,13 @@
 			{/each}
 		{/if}
 	</svg>
-	{#if fullResolutionCrop}
+	{#if selection}
 		<div
 			class="pointer-events-none absolute z-40 bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-white"
 			style="left: {cropScreen?.x ?? 0}px; top: {(cropScreen?.y ?? 0) - 22}px"
 		>
-			{Math.round(fullResolutionCrop.x)},{Math.round(fullResolutionCrop.y)} ·
-			{Math.round(fullResolutionCrop.w)}×{Math.round(fullResolutionCrop.h)} px
+			{Math.round(selection.x)},{Math.round(selection.y)} ·
+			{Math.round(selection.w)}×{Math.round(selection.h)} px
 		</div>
 	{/if}
 </div>
@@ -556,8 +520,13 @@
 	tabindex="-1"
 	class="pointer-events-auto absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0 border border-divider bg-chrome/90 px-1 font-mono text-[11px] backdrop-blur-sm"
 	onpointerdown={(e) => e.stopPropagation()}
+	onkeydown={(e) => {
+		if (e.key === 'Escape') onCancel();
+	}}
 >
-	<span class="px-1.5 text-[11px] text-muted-foreground uppercase">Ratio</span>
+	<span class="hidden px-1.5 text-[11px] text-muted-foreground uppercase min-[360px]:inline"
+		>Ratio</span
+	>
 	<div class="mx-0.5 h-4 w-px bg-border"></div>
 	{#each RATIO_PRESETS as preset (preset.id)}
 		<button
@@ -580,6 +549,9 @@
 	tabindex="-1"
 	class="pointer-events-auto absolute bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 border border-divider bg-chrome/90 px-2 py-1.5 font-mono text-[11px] backdrop-blur-sm"
 	onpointerdown={(e) => e.stopPropagation()}
+	onkeydown={(e) => {
+		if (e.key === 'Escape') onCancel();
+	}}
 >
 	<button
 		class="min-h-11 cursor-pointer border border-divider px-4 text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
@@ -589,14 +561,14 @@
 	</button>
 	<button
 		class="min-h-11 cursor-pointer border border-foreground bg-foreground px-4 text-background transition-opacity hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40"
-		disabled={!cropRect || cropRect.w < MIN_CROP_PX || cropRect.h < MIN_CROP_PX}
-		onclick={() => cropRect && onConfirm(cropRect)}
+		disabled={!selection || interaction !== 'idle'}
+		onclick={() => selection && onConfirm(selection)}
 	>
 		Apply Crop
 	</button>
 	<span class="ml-1 text-muted-foreground/60">
-		{#if cropRect}
-			{Math.round(cropRect.w)}×{Math.round(cropRect.h)}
+		{#if selection}
+			{selection.w}×{selection.h}
 		{:else}
 			Drag to select
 		{/if}
