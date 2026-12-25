@@ -1117,7 +1117,8 @@ export class MagickState {
 					return;
 				}
 
-				const { data, previewData, previewWidth, previewHeight, width, height, format } = result;
+				const { data, previewImageData, previewWidth, previewHeight, width, height, format } =
+					result;
 				this.quantizeErrorInfo = result.errorInfo ?? null;
 				const elapsed = Math.round(performance.now() - pending.startTime);
 
@@ -1139,9 +1140,11 @@ export class MagickState {
 					width,
 					height,
 					pending.settings,
-					previewData,
+					undefined,
 					previewWidth,
-					previewHeight
+					previewHeight,
+					previewImageData,
+					'PNG'
 				);
 
 				if (pending.onComplete) pending.onComplete();
@@ -2343,9 +2346,11 @@ export class MagickState {
 					result.width,
 					result.height,
 					settings,
-					result.previewData,
+					undefined,
 					result.previewWidth,
-					result.previewHeight
+					result.previewHeight,
+					result.previewImageData,
+					'PNG'
 				);
 				if (onComplete) onComplete();
 			} catch (err: unknown) {
@@ -2411,7 +2416,7 @@ export class MagickState {
 		this.processedPreviewUrl = previewImageData?.length
 			? URL.createObjectURL(
 					new Blob([previewImageData as unknown as BlobPart], {
-						type: mimeTypeForFormat(previewImageFormat ?? 'JPEG', 'jpg')
+						type: mimeTypeForFormat(previewImageFormat ?? 'JPEG')
 					})
 				)
 			: null;

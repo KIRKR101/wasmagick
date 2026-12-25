@@ -117,7 +117,7 @@
 									class="size-9 shrink-0 overflow-hidden border border-foreground/50 bg-transparent"
 								>
 									<img
-										src={entry.blobUrl}
+										src={entry.previewBlobUrl ?? entry.blobUrl}
 										alt={entry.label}
 										loading="lazy"
 										decoding="async"

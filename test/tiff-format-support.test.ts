@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ImageMagick, initializeImageMagick, Magick } from '@imagemagick/magick-wasm';
+import sharp from 'sharp';
 import { processImageSync } from '../src/lib/magick-process';
 import { DEFAULT_SETTINGS } from '../src/lib/useMagick.svelte';
 
@@ -49,6 +50,23 @@ describe('WASM export formats', () => {
 			decodedDimensions = [image.width, image.height];
 		});
 		expect(decodedDimensions).toEqual([512, 512]);
+	});
+
+	it('generates a bounded PNG preview without resizing the TIFF export', async () => {
+		const source = await sharp({
+			create: { width: 4096, height: 64, channels: 3, background: '#1e90ff' }
+		})
+			.png()
+			.toBuffer();
+		const result = processImageSync(source, { ...DEFAULT_SETTINGS, imageFormat: 'TIFF' });
+		expect(hasTiffSignature(result.data)).toBe(true);
+		expect([result.width, result.height]).toEqual([4096, 64]);
+		expect([result.previewWidth, result.previewHeight]).toEqual([2048, 32]);
+		expect(await sharp(result.previewImageData).metadata()).toMatchObject({
+			format: 'png',
+			width: 2048,
+			height: 32
+		});
 	});
 
 	it('keeps AVIF export valid at the maximum quality setting', () => {

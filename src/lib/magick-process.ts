@@ -293,7 +293,7 @@ export function applyCrop(image: IMagickImage, settings: MagickSettings, scale =
 
 export interface ProcessResult {
 	data: Uint8Array;
-	previewData: Uint8Array;
+	previewImageData: Uint8Array;
 	previewWidth: number;
 	previewHeight: number;
 	width: number;
@@ -313,7 +313,7 @@ export function processImageSync(
 ): ProcessResult {
 	let result: ProcessResult = {
 		data: new Uint8Array(),
-		previewData: new Uint8Array(),
+		previewImageData: new Uint8Array(),
 		previewWidth: 0,
 		previewHeight: 0,
 		width: 0,
@@ -694,11 +694,25 @@ export function processImageSync(
 		const finalWidth = representative.width;
 		const finalHeight = representative.height;
 		const needsPreview = !BROWSER_RENDERABLE_FORMATS.has(settings.imageFormat.toUpperCase());
-		const previewData = needsPreview
-			? representative.getPixels(
-					(pixels) => pixels.toByteArray(0, 0, finalWidth, finalHeight, 'RGBA') ?? new Uint8Array()
-				)
-			: new Uint8Array();
+		const preview = needsPreview
+			? representative.clone((image) => {
+					// Keep a browser-readable preview with the history entry. Bound
+					// the raster independently of the exported image.
+					const scale = Math.min(1, 2048 / Math.max(finalWidth, finalHeight));
+					if (scale < 1) {
+						image.resize(
+							Math.max(1, Math.round(finalWidth * scale)),
+							Math.max(1, Math.round(finalHeight * scale))
+						);
+					}
+					image.strip();
+					return image.write(MagickFormat.Png, (data) => ({
+						data: new Uint8Array(data),
+						width: image.width,
+						height: image.height
+					}));
+				})
+			: null;
 
 		// magick-wasm's AVIF/AOM build rejects the lossless settings it derives
 		// from quality 100 (chroma delta-q is left enabled). Keep the UI's
@@ -743,9 +757,9 @@ export function processImageSync(
 			}
 			result = {
 				data: outputData,
-				previewData,
-				previewWidth: needsPreview ? finalWidth : 0,
-				previewHeight: needsPreview ? finalHeight : 0,
+				previewImageData: preview?.data ?? new Uint8Array(),
+				previewWidth: preview?.width ?? 0,
+				previewHeight: preview?.height ?? 0,
 				width: outputWidth,
 				height: outputHeight,
 				format: settings.imageFormat,

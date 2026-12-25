@@ -108,7 +108,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest | FontSyncMessage>) => {
 		self.postMessage(
 			{ id, sourceRevision, result },
 			{
-				transfer: [result.data.buffer, result.previewData.buffer]
+				transfer: [result.data.buffer, result.previewImageData.buffer]
 			}
 		);
 	} catch (err: unknown) {
