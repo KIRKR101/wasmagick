@@ -384,6 +384,7 @@ export class HistoryState {
 	private async restore(magick: MagickState): Promise<void> {
 		const entry = this.current;
 		if (!entry) return;
+		magick.cancelCrop();
 		magick.settings = snapSettings(entry.settings);
 		// Give magick its own disposable URL (history keeps its own).
 		if (magick.processedImageUrl) URL.revokeObjectURL(magick.processedImageUrl);

@@ -11,7 +11,6 @@
 	import type { PresetsState } from '$lib/hooks/usePresets.svelte';
 	import type { ReplaceGuardState } from '$lib/hooks/useReplaceGuard.svelte';
 	import type { EditorSection } from '$lib/editor-types';
-	import { computeCropPreview } from '$lib/crop-utils';
 
 	let {
 		magick,
@@ -82,10 +81,6 @@
 	function onViewportStateChange(st: { zoom: number }) {
 		viewportZoom = st.zoom;
 	}
-
-	let cropInitialRect = $derived.by(() =>
-		computeCropPreview(magick.settings, magick.originalWidth, magick.originalHeight)
-	);
 
 	// Close the bottom sheet so the crop overlay is visible on the canvas.
 	$effect(() => {
@@ -206,7 +201,9 @@
 			currentProcessingStep={magick.currentProcessingStep}
 			cropActive={magick.cropMode}
 			cropAspectRatio={magick.cropAspectRatio}
-			initialCrop={magick.cropSelection ?? cropInitialRect}
+			cropPreview={magick.cropPreview}
+			cropPreviewError={magick.cropPreviewError}
+			initialCrop={magick.initialCrop}
 			onBrowse={openFilePicker}
 			onPaste={(file) => guard.requestReplace(file, onReplace)}
 			onRequestOriginalFullPreview={() => magick.renderOriginalPreview(true)}

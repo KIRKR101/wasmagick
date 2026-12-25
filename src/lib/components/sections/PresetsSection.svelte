@@ -36,6 +36,7 @@
 		applyPreset(preset);
 	}
 	function applyPreset(preset: NonNullable<typeof pendingPreset>) {
+		magick.cancelCrop();
 		if (preset.kind === 'built-in') applyBuiltIn(preset.preset);
 		else applyUser(preset.preset);
 	}

@@ -1,3 +1,4 @@
+import type { CropPreview } from './crop-utils';
 import {
 	ImageMagick,
 	MagickFormat,
@@ -206,6 +207,39 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
  */
 export function resolveNoiseAttenuate(type: string, attenuate: number): number {
 	return type === 'Poisson' ? 1 / Math.max(attenuate, 0.01) : attenuate;
+}
+
+/** Decode the first frame at the point where the processing pipeline crops it. */
+export function readCropPreview(
+	bytes: Uint8Array,
+	filename: string,
+	autoOrient: boolean,
+	maxEdge: number
+): CropPreview {
+	const makePreview = (image: IMagickImage): CropPreview => {
+		if (autoOrient) image.autoOrient();
+		const imageWidth = image.width;
+		const imageHeight = image.height;
+		const scale = Math.min(1, maxEdge / Math.max(imageWidth, imageHeight));
+		if (scale < 1) {
+			image.resize(
+				Math.max(1, Math.round(imageWidth * scale)),
+				Math.max(1, Math.round(imageHeight * scale))
+			);
+		}
+		const { width, height } = image;
+		const data = image.getPixels(
+			(pixels) => pixels.toByteArray(0, 0, width, height, 'RGBA') ?? new Uint8Array()
+		);
+		return { data, width, height, imageWidth, imageHeight };
+	};
+	if (/\.(gif|webp)$/i.test(filename)) {
+		return readCollectionWithFilename(bytes, filename, (collection) => {
+			if (collection.length > 1) collection.coalesce();
+			return makePreview(collection[0]);
+		});
+	}
+	return readImageWithFilename(bytes, filename, makePreview);
 }
 
 export function applyCrop(image: IMagickImage, settings: MagickSettings, scale = 1): boolean {

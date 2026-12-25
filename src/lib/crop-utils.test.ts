@@ -8,7 +8,7 @@ import {
 	fitCropToImage,
 	hitTestHandle,
 	computeCropPreview,
-	computeCropStepOffset
+	roundCropToImage
 } from './crop-utils';
 import type { CropRect } from './crop-utils';
 import type { MagickSettings } from './types';
@@ -162,16 +162,10 @@ describe('fitCropToImage', () => {
 	});
 });
 
-describe('computeCropStepOffset', () => {
-	it('is zero when no position crop exists', () => {
-		expect(computeCropStepOffset(settings({}))).toEqual({ offsetX: 0, offsetY: 0 });
-	});
-
-	it('reflects an existing position crop', () => {
-		expect(computeCropStepOffset(settings({ cropX: 20, cropY: 30 }))).toEqual({
-			offsetX: 20,
-			offsetY: 30
-		});
+describe('roundCropToImage', () => {
+	it('rounds both edges and keeps the selection inside the image', () => {
+		expect(roundCropToImage(rect(10.6, 5.4, 20.6, 94.6), 100, 100)).toEqual(rect(11, 5, 20, 95));
+		expect(roundCropToImage(rect(99.8, 99.8, 0.2, 0.2), 100, 100)).toEqual(rect(99, 99, 1, 1));
 	});
 });
 
@@ -180,13 +174,22 @@ describe('computeCropPreview', () => {
 		expect(computeCropPreview(settings({}), 100, 100)).toBeNull();
 	});
 
-	it('positions an existing position crop at the origin of the displayed image', () => {
+	it('restores a position crop in source coordinates before resize and rotation', () => {
 		const result = computeCropPreview(
-			settings({ cropX: 20, cropY: 30, cropW: 40, cropH: 50 }),
+			settings({ cropX: 20, cropY: 30, cropW: 40, cropH: 50, resizeW: 50, rotate: '90' }),
 			100,
 			100
 		);
-		expect(result).toEqual({ x: 0, y: 0, w: 40, h: 50 });
+		expect(result).toEqual({ x: 20, y: 30, w: 40, h: 50 });
+	});
+
+	it('restores partial and clipped crops', () => {
+		expect(computeCropPreview(settings({ cropX: 95, cropW: 30 }), 100, 80)).toEqual(
+			rect(95, 0, 5, 80)
+		);
+		expect(computeCropPreview(settings({ cropH: 10, cropGravity: 'South' }), 100, 80)).toEqual(
+			rect(0, 70, 100, 10)
+		);
 	});
 
 	it('computes a center-gravity crop position', () => {

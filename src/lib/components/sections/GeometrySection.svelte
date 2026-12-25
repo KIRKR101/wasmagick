@@ -83,10 +83,6 @@
 						if (cropInputMode !== 'visual') {
 							cropInputMode = 'visual';
 							magick.cancelCrop();
-							// Drop any gravity crop so the viewport shows the full
-							// pre-crop image and the visual selection starts fresh.
-							magick.settings.cropW = null;
-							magick.settings.cropH = null;
 						}
 					}}
 				>
@@ -120,7 +116,7 @@
 				<!-- Visual mode: Select Region + Ratio + Position bar -->
 				<button
 					type="button"
-					disabled={!magick.originalImageUrl}
+					disabled={!magick.originalImageUrl || magick.isLoading}
 					class="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-none border border-divider px-2.5 py-0 font-mono text-[11px] whitespace-nowrap uppercase transition-colors duration-75 outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-muted/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 {magick.cropMode
 						? 'bg-muted/50 font-medium text-foreground'
 						: 'bg-transparent text-muted-foreground dark:bg-transparent'}"
@@ -282,7 +278,13 @@
 			<ToggleRow
 				id="geo-auto-orient"
 				label="Auto Orient"
-				bind:checked={magick.settings.autoOrient}
+				bind:checked={
+					() => magick.settings.autoOrient,
+					(checked) => {
+						magick.cancelCrop();
+						magick.settings.autoOrient = checked;
+					}
+				}
 			/>
 			<div class="grid grid-cols-2 gap-3 border-t border-foreground/10 pt-3">
 				<Select type="single" bind:value={magick.settings.rotate}>

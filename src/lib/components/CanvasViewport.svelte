@@ -11,7 +11,7 @@
 	import SplitCompare from './SplitCompare.svelte';
 	import CropOverlay from './CropOverlay.svelte';
 	import { dismissToast, toast } from '$lib/components/ui/sonner';
-	import type { CropRect } from '$lib/crop-utils';
+	import type { CropPreview, CropRect } from '$lib/crop-utils';
 	import {
 		annotationPlacementFromPoint,
 		topLeftFromAnnotationPlacement,
@@ -44,6 +44,8 @@
 		annotationMenuActive = false,
 		cropActive = false,
 		cropAspectRatio = 'free',
+		cropPreview = null,
+		cropPreviewError = false,
 		initialCrop = null,
 		onBrowse = () => {},
 		onPaste = () => {},
@@ -93,6 +95,8 @@
 		annotationMenuActive?: boolean;
 		cropActive?: boolean;
 		cropAspectRatio?: string;
+		cropPreview?: CropPreview | null;
+		cropPreviewError?: boolean;
 		initialCrop?: { x: number; y: number; w: number; h: number } | null;
 		onBrowse?: () => void;
 		onPaste?: (file: File) => void;
@@ -166,15 +170,17 @@
 	});
 	let annotationFontReady = $state(0);
 	let displayedPreviewData = $derived(
-		compareActive
-			? originalPreviewData?.length
-				? originalPreviewData
-				: null
-			: processedPreviewData?.length
-				? processedPreviewData
-				: processedImageUrl
-					? null
-					: originalPreviewData
+		cropActive
+			? cropPreview?.data
+			: compareActive
+				? originalPreviewData?.length
+					? originalPreviewData
+					: null
+				: processedPreviewData?.length
+					? processedPreviewData
+					: processedImageUrl
+						? null
+						: originalPreviewData
 	);
 	let displayedPreviewWidth = $derived(
 		compareActive
@@ -195,31 +201,21 @@
 					: originalPreviewHeight
 	);
 	let displayedLogicalWidth = $derived(
-		(compareActive ? originalWidth : processedImageUrl ? processedWidth : originalWidth) ||
-			displayedPreviewWidth
+		cropActive
+			? (cropPreview?.imageWidth ?? 0)
+			: (compareActive ? originalWidth : processedImageUrl ? processedWidth : originalWidth) ||
+					displayedPreviewWidth
 	);
 	let displayedLogicalHeight = $derived(
-		(compareActive ? originalHeight : processedImageUrl ? processedHeight : originalHeight) ||
-			displayedPreviewHeight
+		cropActive
+			? (cropPreview?.imageHeight ?? 0)
+			: (compareActive ? originalHeight : processedImageUrl ? processedHeight : originalHeight) ||
+					displayedPreviewHeight
 	);
 	let previewUnavailable = $derived(
 		!displayedPreviewData && !originalImageUrl && !processedImageUrl
 	);
 
-	function confirmCropFromPreview(crop: CropRect): void {
-		const width = displayedWidth || 0;
-		const height = displayedHeight || 0;
-		if (!width || !height || !originalWidth || !originalHeight) {
-			onCropConfirm(crop);
-			return;
-		}
-		onCropConfirm({
-			x: (crop.x * originalWidth) / width,
-			y: (crop.y * originalHeight) / height,
-			w: (crop.w * originalWidth) / width,
-			h: (crop.h * originalHeight) / height
-		});
-	}
 	let lastFittedPreview: Uint8Array | null = null;
 	let lastSourceUrl: string | null = null;
 	let fullPreviewTimer: ReturnType<typeof setTimeout> | null = null;
@@ -239,7 +235,7 @@
 
 	$effect(() => {
 		const preview = displayedPreviewData;
-		if (!preview || preview === lastFittedPreview) return;
+		if (cropActive || !preview || preview === lastFittedPreview) return;
 		lastFittedPreview = preview;
 		if (
 			(originalPreviewFull && preview === originalPreviewData) ||
@@ -259,11 +255,25 @@
 	});
 
 	$effect(() => {
+		if (!cropActive || !cropPreview || !viewportRef) return;
+		const frame = requestAnimationFrame(fitImageToScreen);
+		return () => cancelAnimationFrame(frame);
+	});
+
+	$effect(() => {
 		if (!previewCanvasRef || !displayedPreviewData) return;
 		const usingProcessedPreview = !compareActive && !!processedPreviewData?.length;
 		const data = displayedPreviewData;
-		const width = usingProcessedPreview ? processedPreviewWidth : originalPreviewWidth;
-		const height = usingProcessedPreview ? processedPreviewHeight : originalPreviewHeight;
+		const width = cropActive
+			? cropPreview?.width
+			: usingProcessedPreview
+				? processedPreviewWidth
+				: originalPreviewWidth;
+		const height = cropActive
+			? cropPreview?.height
+			: usingProcessedPreview
+				? processedPreviewHeight
+				: originalPreviewHeight;
 		if (!data || !width || !height) return;
 		const canvas = previewCanvasRef;
 		canvas.width = width;
@@ -482,6 +492,7 @@
 		if (newZoom === oldZoom) return;
 		if (!viewportRef) return;
 		if (
+			!cropActive &&
 			newZoom > 115 &&
 			displayedImage === originalImageUrl &&
 			displayedPreviewData &&
@@ -520,7 +531,7 @@
 
 	export function fitImageToScreen() {
 		if (previewUnavailable) return;
-		if (isComparing) return;
+		if (isComparing && !cropActive) return;
 		if (!viewportRef) return;
 		imageX = 0;
 		imageY = 0;
@@ -549,7 +560,7 @@
 		zoomAt(x, y, currentZoom / 1.1);
 	}
 	export function startCompare() {
-		if (processedImageUrl) isComparing = true;
+		if (processedImageUrl && !cropActive) isComparing = true;
 	}
 	export function endCompare() {
 		skipNextFit = true;
@@ -557,11 +568,12 @@
 	}
 	/** Press-and-hold entry point: tap toggles a locked compare, hold just peeks. */
 	export function pressCompareDown() {
-		if (!processedImageUrl) return;
+		if (!processedImageUrl || cropActive) return;
 		comparePressStart = performance.now();
 		startCompare();
 	}
 	export function pressCompareUp() {
+		if (cropActive) return;
 		const quickTap = performance.now() - comparePressStart < 250;
 		endCompare();
 		if (quickTap && processedImageUrl) compareLocked = !compareLocked;
@@ -570,7 +582,7 @@
 		return compareActive;
 	}
 	export function toggleSplitCompare() {
-		if (canSplit) {
+		if (canSplit && !cropActive) {
 			splitMode = !splitMode;
 			if (splitMode && annotationPlacementActive) onAnnotationPlacementChange(false);
 		}
@@ -618,7 +630,7 @@
 	$effect(() => {
 		const url = processedImageUrl;
 		if (!url) return;
-		if (loadedOriginalUrl === url) return;
+		if (cropActive || loadedOriginalUrl === url) return;
 		let frame = 0;
 		const tryFit = () => {
 			if (!previewImageRef) return;
@@ -776,6 +788,10 @@
 	}
 
 	function handleKeyDown(e: KeyboardEvent) {
+		if (cropActive) {
+			if (!cropPreview && e.key === 'Escape') onCropCancel();
+			return;
+		}
 		if (e.code === 'Escape' && annotationPlacementActive && annotationMenuActive) {
 			e.preventDefault();
 			onAnnotationPlacementChange(false);
@@ -880,6 +896,40 @@
 				</div>
 				<p class="font-mono text-xs">Preparing preview…</p>
 			</div>
+		{:else if cropActive}
+			{#if cropPreview && viewportRef}
+				<canvas
+					bind:this={previewCanvasRef}
+					style={imageStyle}
+					class="checkerboard max-h-none max-w-none origin-center object-contain"
+					aria-label="Source image for cropping"
+				></canvas>
+				<CropOverlay
+					imageWidth={cropPreview.imageWidth}
+					imageHeight={cropPreview.imageHeight}
+					zoom={currentZoom}
+					{imageX}
+					{imageY}
+					{viewportRef}
+					aspectRatio={cropAspectRatio}
+					{initialCrop}
+					onConfirm={onCropConfirm}
+					onCancel={onCropCancel}
+					onChange={onCropChange}
+					onAspectRatioChange={onCropAspectRatioChange}
+				/>
+			{:else}
+				<div class="space-y-3 text-center">
+					<p role="status" class="font-mono text-xs text-muted-foreground">
+						{cropPreviewError
+							? 'Could not prepare the source image for cropping.'
+							: 'Preparing crop preview…'}
+					</p>
+					<button type="button" class="mobile-btn-sm mx-auto" onclick={onCropCancel}>
+						Cancel crop
+					</button>
+				</div>
+			{/if}
 		{:else if splitMode && canSplit}
 			<SplitCompare
 				originalUrl={originalImageUrl!}
@@ -972,29 +1022,10 @@
 					>{compareActive ? 'Showing original image' : 'Showing processed preview'}</span
 				>
 			{/if}
-			{#if cropActive}
-				<CropOverlay
-					imageWidth={displayedWidth || 100}
-					imageHeight={displayedHeight || 100}
-					zoom={currentZoom}
-					{imageX}
-					{imageY}
-					{viewportRef}
-					fullResolutionScaleX={originalWidth / Math.max(1, displayedWidth)}
-					fullResolutionScaleY={originalHeight / Math.max(1, displayedHeight)}
-					aspectRatio={cropAspectRatio}
-					{initialCrop}
-					resetKey={displayedImage}
-					onConfirm={confirmCropFromPreview}
-					onCancel={onCropCancel}
-					onChange={onCropChange}
-					onAspectRatioChange={onCropAspectRatioChange}
-				/>
-			{/if}
 		{/if}
 
 		<!-- Floating zoom/compare toolbar -->
-		{#if !showPlaceholder && !isInitializing}
+		{#if !showPlaceholder && !isInitializing && !cropActive}
 			<div
 				role="toolbar"
 				aria-label="Image controls"

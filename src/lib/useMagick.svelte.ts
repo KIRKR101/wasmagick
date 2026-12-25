@@ -22,7 +22,12 @@ import { renderClutPngBytes } from './clut-data';
 import { buildNativeMagickArgs } from './magick-args';
 import { buildNativeProcessingPlan } from './native-plan';
 import { extractExif, parseExifOrientation, type ExifData } from './exif';
-import { computeCropStepOffset, type CropRect } from './crop-utils';
+import {
+	computeCropPreview,
+	roundCropToImage,
+	type CropPreview,
+	type CropRect
+} from './crop-utils';
 import type { AnnotationTextMetrics } from './annotation-utils';
 import {
 	FALLBACK_EXPORT_FORMATS,
@@ -698,24 +703,137 @@ export class MagickState {
 	// survives viewport remounts (e.g. crossing the mobile breakpoint).
 	cropSelection = $state<CropRect | null>(null);
 
+	cropPreview = $state.raw<CropPreview | null>(null);
+	cropPreviewError = $state(false);
+	private _cropPreviewRequest = 0;
+	private _cropPreviewKey: { revision: number; autoOrient: boolean } | null = null;
+
+	get initialCrop(): CropRect | null {
+		return (
+			this.cropSelection ??
+			(this.cropPreview
+				? computeCropPreview(
+						this.settings,
+						this.cropPreview.imageWidth,
+						this.cropPreview.imageHeight
+					)
+				: null)
+		);
+	}
+
 	toggleCropMode(): void {
-		this.cropMode = !this.cropMode;
-		if (!this.cropMode) this.cropSelection = null;
+		if (this.cropMode) {
+			this.cancelCrop();
+			return;
+		}
+		if (!this.sourceBytes || this.isLoading) return;
+		this.cropMode = true;
+		this.cropPreviewError = false;
+		void this.prepareCropPreview();
 	}
 
 	cancelCrop(): void {
+		this._cropPreviewRequest++;
 		this.cropMode = false;
 		this.cropSelection = null;
+		this.cropPreviewError = false;
 	}
 
 	confirmCrop(rect: CropRect): void {
-		const { offsetX, offsetY } = computeCropStepOffset(this.settings);
-		this.settings.cropX = offsetX + rect.x;
-		this.settings.cropY = offsetY + rect.y;
-		this.settings.cropW = rect.w;
-		this.settings.cropH = rect.h;
-		this.cropSelection = null;
-		this.cropMode = false;
+		if (!this.cropMode || !this.cropPreview) return;
+		if (this._cropPreviewKey?.autoOrient !== this.settings.autoOrient) {
+			this.cancelCrop();
+			return;
+		}
+		const { x, y, w, h } = roundCropToImage(
+			rect,
+			this.cropPreview.imageWidth,
+			this.cropPreview.imageHeight
+		);
+		this.settings.cropX = x;
+		this.settings.cropY = y;
+		this.settings.cropW = w;
+		this.settings.cropH = h;
+		this.cancelCrop();
+	}
+
+	private async prepareCropPreview(): Promise<void> {
+		const source = this.sourceBytes;
+		if (!source) return;
+		const revision = this._sourceRevision;
+		const autoOrient = this.settings.autoOrient;
+		if (
+			this._cropPreviewKey?.revision === revision &&
+			this._cropPreviewKey.autoOrient === autoOrient &&
+			this.cropPreview
+		)
+			return;
+		this.cropPreview = null;
+		this._cropPreviewKey = null;
+		const request = ++this._cropPreviewRequest;
+		const inputName = this.originalName;
+		const isCurrent = () =>
+			request === this._cropPreviewRequest && revision === this._sourceRevision;
+		try {
+			const svg = await this.ensureSvgRaster();
+			if (!isCurrent()) return;
+			const data = svg?.data ?? source;
+			const name = svg ? 'image.png' : inputName;
+			let preview: CropPreview;
+			if (
+				this.nativeAvailable &&
+				window.wasmagick?.processNativeImage &&
+				(!isRawInputName(name) || this.nativeRawAvailable)
+			) {
+				const orientation = autoOrient && !svg ? await this.sourceExifOrientation() : null;
+				if (!isCurrent()) return;
+				const result = await window.wasmagick.processNativeImage({
+					inputName: name,
+					inputData: data,
+					// An SVG raster is different from the source cached under this revision.
+					sourceRevision: svg ? undefined : revision,
+					args: [
+						...(autoOrient ? ['-auto-orient'] : []),
+						...(/\.(gif|webp)$/i.test(name) ? ['-coalesce'] : []),
+						'-resize',
+						`${PREVIEW_MAX_EDGE}x${PREVIEW_MAX_EDGE}>`
+					],
+					orientation,
+					outputExtension: 'png',
+					outputFormat: 'PNG',
+					previewOnly: true,
+					previewMaxEdge: PREVIEW_MAX_EDGE
+				});
+				preview = {
+					data: result.previewData ?? new Uint8Array(),
+					width: result.previewWidth ?? result.width,
+					height: result.previewHeight ?? result.height,
+					imageWidth: result.logicalWidth ?? result.width,
+					imageHeight: result.logicalHeight ?? result.height
+				};
+			} else {
+				if (!this.wasmLoaded) await this.initWasm();
+				const { readCropPreview } = await import('./magick-process');
+				if (!isCurrent()) return;
+				preview = readCropPreview(data, name, autoOrient, PREVIEW_MAX_EDGE);
+			}
+			if (!isCurrent()) return;
+			if (
+				!preview.width ||
+				!preview.height ||
+				!preview.imageWidth ||
+				!preview.imageHeight ||
+				preview.data.length !== preview.width * preview.height * 4
+			) {
+				throw new Error('Invalid crop preview');
+			}
+			this.cropPreview = preview;
+			this._cropPreviewKey = { revision, autoOrient };
+		} catch (error) {
+			if (!isCurrent()) return;
+			console.warn('Could not prepare crop preview:', error);
+			this.cropPreviewError = true;
+		}
 	}
 
 	// Non-reactive internal request map (intentionally plain Map).
@@ -1073,6 +1191,7 @@ export class MagickState {
 	}
 
 	resetGeometry(): void {
+		this.cancelCrop();
 		this.settings.resizeW = DEFAULT_SETTINGS.resizeW;
 		this.settings.resizeH = DEFAULT_SETTINGS.resizeH;
 		this.settings.rotate = DEFAULT_SETTINGS.rotate;
@@ -1254,6 +1373,8 @@ export class MagickState {
 
 		try {
 			const buffer = await file.arrayBuffer();
+			this.cancelCrop();
+			this.cropPreview = null;
 			this.sourceBytes = new Uint8Array(buffer);
 			this._sourceRevision++;
 			this._previewRequestId++;
@@ -1323,6 +1444,8 @@ export class MagickState {
 	}
 
 	clearSource(): void {
+		this.cancelCrop();
+		this.cropPreview = null;
 		// Closing mid-process stops the engines the same way explicit
 		// cancellation does; late results are dropped by invalidation.
 		this._invalidateInFlightRuns();
@@ -1754,6 +1877,7 @@ export class MagickState {
 	}
 
 	processImage(debugMode = false, onComplete?: () => void): void {
+		this.cancelCrop();
 		this.hasError = false;
 		this.errorMessage = null;
 

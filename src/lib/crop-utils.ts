@@ -15,6 +15,14 @@ export interface Point {
 	y: number;
 }
 
+export interface CropPreview {
+	data: Uint8Array;
+	width: number;
+	height: number;
+	imageWidth: number;
+	imageHeight: number;
+}
+
 export interface CropRect {
 	x: number;
 	y: number;
@@ -366,96 +374,34 @@ function gravityAxisOffset(gap: number, gravity: string, isHorizontal: boolean):
 	return Math.floor(gap / 2); // Center, West, East
 }
 
-/**
- * The offset of the displayed image's top-left in the crop-step coordinate
- * space (after resize/rotate, before crop in the pipeline). When a position
- * crop is already applied the displayed image *is* that crop, so its top-left
- * maps back to (cropX, cropY); otherwise it sits at the origin.
- */
-export function computeCropStepOffset(settings: MagickSettings): {
-	offsetX: number;
-	offsetY: number;
-} {
-	if (settings.cropX != null && settings.cropY != null) {
-		return { offsetX: settings.cropX, offsetY: settings.cropY };
-	}
-	return { offsetX: 0, offsetY: 0 };
+/** Convert a selection into integer pixel bounds shared by the preview and export. */
+export function roundCropToImage(crop: CropRect, width: number, height: number): CropRect {
+	const x = Math.min(width - 1, Math.max(0, Math.round(crop.x)));
+	const y = Math.min(height - 1, Math.max(0, Math.round(crop.y)));
+	const right = Math.min(width, Math.round(crop.x + crop.w));
+	const bottom = Math.min(height, Math.round(crop.y + crop.h));
+	return { x, y, w: Math.max(1, right - x), h: Math.max(1, bottom - y) };
 }
 
-export function computeResizeScale(
-	settings: MagickSettings,
-	sourceW: number,
-	sourceH: number
-): number {
-	const scale = Math.min(
-		settings.resizeW && settings.resizeW > 0 ? settings.resizeW / sourceW : Infinity,
-		settings.resizeH && settings.resizeH > 0 ? settings.resizeH / sourceH : Infinity
-	);
-	return Number.isFinite(scale) ? scale : 1;
-}
-
-/**
- * Compute the initial crop rect shown by the visual crop overlay for the
- * currently applied crop settings.
- *
- * The overlay operates on the image currently displayed in the viewport (the
- * output of the processing pipeline). If a position crop (cropX/cropY) is
- * already applied, the displayed image is that crop, so the rect is positioned
- * at its top-left. If only a gravity crop (cropW/cropH + gravity) is applied,
- * the gravity position is approximated in step space.
- *
- * Returns null when no crop is active.
- */
+/** Restore the existing selection in the source coordinates used by the crop step. */
 export function computeCropPreview(
 	settings: MagickSettings,
-	originalWidth: number,
-	originalHeight: number
+	width: number,
+	height: number
 ): CropRect | null {
-	const srcW = originalWidth || 0;
-	const srcH = originalHeight || 0;
-	const rotated = settings.rotate === '90' || settings.rotate === '-90';
-	const scale = computeResizeScale(settings, srcW, srcH);
-	const resizedW = Math.round(srcW * scale);
-	const resizedH = Math.round(srcH * scale);
-	const stepW = rotated ? resizedH : resizedW;
-	const stepH = rotated ? resizedW : resizedH;
+	const positional = settings.cropX != null || settings.cropY != null;
+	const hasWidth = (settings.cropW ?? 0) > 0;
+	const hasHeight = (settings.cropH ?? 0) > 0;
+	if (!width || !height || (!positional && !hasWidth && !hasHeight)) return null;
 
-	let offsetX = 0;
-	let offsetY = 0;
-	if (settings.cropX != null && settings.cropY != null) {
-		offsetX = settings.cropX;
-		offsetY = settings.cropY;
-	}
-
-	if (
-		settings.cropX != null &&
-		settings.cropY != null &&
-		(settings.cropW ?? 0) > 0 &&
-		(settings.cropH ?? 0) > 0
-	) {
-		return {
-			x: (settings.cropX - offsetX) * scale,
-			y: (settings.cropY - offsetY) * scale,
-			w: settings.cropW! * scale,
-			h: settings.cropH! * scale
-		};
-	}
-
-	if (
-		settings.cropW != null &&
-		settings.cropW > 0 &&
-		settings.cropH != null &&
-		settings.cropH > 0
-	) {
-		const cw = Math.min(settings.cropW * scale, stepW);
-		const ch = Math.min(settings.cropH * scale, stepH);
-		return {
-			x: gravityAxisOffset(stepW - cw, settings.cropGravity, true) - offsetX,
-			y: gravityAxisOffset(stepH - ch, settings.cropGravity, false) - offsetY,
-			w: cw,
-			h: ch
-		};
-	}
-
-	return null;
+	const w = hasWidth ? Math.min(width, Math.max(1, Math.round(settings.cropW!))) : width;
+	const h = hasHeight ? Math.min(height, Math.max(1, Math.round(settings.cropH!))) : height;
+	const x = positional
+		? Math.max(0, Math.round(settings.cropX ?? 0))
+		: gravityAxisOffset(width - w, settings.cropGravity, true);
+	const y = positional
+		? Math.max(0, Math.round(settings.cropY ?? 0))
+		: gravityAxisOffset(height - h, settings.cropGravity, false);
+	const crop = clampCropToImage({ x, y, w, h }, width, height);
+	return crop.w && crop.h ? crop : null;
 }

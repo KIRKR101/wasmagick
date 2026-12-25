@@ -52,6 +52,7 @@ function magick(patch: Partial<MagickState> = {}): MagickState {
 		processedImageTime: 12,
 		statsMessage: '50×40',
 		clearPreviewSnapshot: vi.fn(),
+		cancelCrop: vi.fn(),
 		markPreviewFresh: vi.fn(),
 		...patch
 	} as unknown as MagickState;
