@@ -191,9 +191,14 @@ export interface HistoryEntry {
 	statsMessage: string;
 }
 
+async function readBlobUrl(url: string): Promise<Blob> {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error('Could not read history image');
+	return response.blob();
+}
+
 async function cloneBlobUrl(url: string): Promise<string> {
-	const blob = await fetch(url).then((r) => r.blob());
-	return URL.createObjectURL(blob);
+	return URL.createObjectURL(await readBlobUrl(url));
 }
 
 function snapSettings(settings: MagickSettings): MagickSettings {
@@ -225,12 +230,18 @@ export class HistoryState {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	private _urlsToRevoke: Set<string> = new Set();
 	private _generation = 0;
+	private _restoreRequest = 0;
+	private _restoreIndex = $state<number | null>(null);
+
+	private get navigationIndex(): number {
+		return this._restoreIndex ?? this.pointer;
+	}
 
 	get canUndo(): boolean {
-		return this.pointer > 0;
+		return this.navigationIndex > 0;
 	}
 	get canRedo(): boolean {
-		return this.pointer < this.entries.length - 1;
+		return this.navigationIndex < this.entries.length - 1;
 	}
 	get current(): HistoryEntry | null {
 		return this.pointer >= 0 ? this.entries[this.pointer] : null;
@@ -241,12 +252,18 @@ export class HistoryState {
 	/** Short description of what undo would revert (current entry's changes vs previous). */
 	get undoTargetLabel(): string | null {
 		if (!this.canUndo) return null;
-		return summarizeDiff(this.getDiff(this.pointer), this.entries[this.pointer].label);
+		return summarizeDiff(
+			this.getDiff(this.navigationIndex),
+			this.entries[this.navigationIndex].label
+		);
 	}
 	/** Short description of what redo would re-apply (next entry's changes vs current). */
 	get redoTargetLabel(): string | null {
 		if (!this.canRedo) return null;
-		return summarizeDiff(this.getDiff(this.pointer + 1), this.entries[this.pointer + 1].label);
+		return summarizeDiff(
+			this.getDiff(this.navigationIndex + 1),
+			this.entries[this.navigationIndex + 1].label
+		);
 	}
 
 	/** Diff of entry at `index` vs the previous entry (relative). */
@@ -263,10 +280,8 @@ export class HistoryState {
 
 	/** Reset history to a single Original entry. Called after a new file loads. */
 	async resetToOriginal(magick: MagickState): Promise<void> {
-		const generation = ++this._generation;
-		this.revokeAll();
-		this.entries = [];
-		this.pointer = -1;
+		this.clear();
+		const generation = this._generation;
 		if (!magick.originalImageUrl) {
 			return;
 		}
@@ -331,6 +346,9 @@ export class HistoryState {
 			return;
 		}
 
+		this._restoreRequest++;
+		this._restoreIndex = null;
+
 		// Truncate redo branch.
 		if (this.pointer < this.entries.length - 1) {
 			const doomed = this.entries.slice(this.pointer + 1);
@@ -354,11 +372,8 @@ export class HistoryState {
 		this.flushRevoke();
 	}
 
-	/** Restore state at `pointer - 1`. */
-	async undo(magick: MagickState): Promise<void> {
-		if (!this.canUndo) return;
-		this.pointer -= 1;
-		await this.restore(magick);
+	async undo(magick: MagickState): Promise<boolean> {
+		return this.canUndo && this.restore(magick, this.navigationIndex - 1);
 	}
 
 	/** Mark the current entry's processed result as downloaded. */
@@ -366,77 +381,88 @@ export class HistoryState {
 		if (this.current) this.current.saved = true;
 	}
 
-	/** Restore state at `pointer + 1`. */
-	async redo(magick: MagickState): Promise<void> {
-		if (!this.canRedo) return;
-		this.pointer += 1;
-		await this.restore(magick);
+	async redo(magick: MagickState): Promise<boolean> {
+		return this.canRedo && this.restore(magick, this.navigationIndex + 1);
 	}
 
-	/** Jump to an arbitrary entry by id. */
-	async jumpTo(magick: MagickState, id: number): Promise<void> {
-		const idx = this.entries.findIndex((e) => e.id === id);
-		if (idx < 0) return;
-		this.pointer = idx;
-		await this.restore(magick);
+	async jumpTo(magick: MagickState, id: number): Promise<boolean> {
+		return this.restore(
+			magick,
+			this.entries.findIndex((entry) => entry.id === id)
+		);
 	}
 
-	private async restore(magick: MagickState): Promise<void> {
-		const entry = this.current;
-		if (!entry) return;
-		magick.cancelCrop();
-		magick.settings = snapSettings(entry.settings);
-		// Give magick its own disposable URL (history keeps its own).
-		if (magick.processedImageUrl) URL.revokeObjectURL(magick.processedImageUrl);
-		if (magick.processedPreviewUrl) URL.revokeObjectURL(magick.processedPreviewUrl);
-		magick.processedPreviewUrl = null;
-		if (entry.isOriginal) {
+	private async restore(magick: MagickState, index: number): Promise<boolean> {
+		const entry = this.entries[index];
+		if (!entry) return false;
+		const request = ++this._restoreRequest;
+		this._restoreIndex = index;
+		if (magick.isLoading) magick.cancelProcessing();
+		const source = magick.sourceBytes;
+		const currentOutput = magick.processedImageUrl;
+		try {
+			const [image, preview] = entry.isOriginal
+				? [null, null]
+				: await Promise.all([
+						readBlobUrl(entry.blobUrl),
+						entry.previewBlobUrl ? readBlobUrl(entry.previewBlobUrl) : null
+					]);
+			if (
+				request !== this._restoreRequest ||
+				source !== magick.sourceBytes ||
+				currentOutput !== magick.processedImageUrl ||
+				magick.isLoading
+			)
+				return false;
+
+			// Commit the selection, its settings, and the image in the same update.
+			const nextOutput = image ? URL.createObjectURL(image) : null;
+			const nextPreview = preview ? URL.createObjectURL(preview) : null;
+			if (currentOutput) URL.revokeObjectURL(currentOutput);
+			if (magick.processedPreviewUrl) URL.revokeObjectURL(magick.processedPreviewUrl);
+
+			this.pointer = index;
+			magick.cancelCrop();
+			magick.settings = snapSettings(entry.settings);
+			magick.processedImageUrl = nextOutput;
+			magick.processedPreviewUrl = nextPreview;
 			magick.processedPreviewData = null;
 			magick.processedPreviewWidth = 0;
 			magick.processedPreviewHeight = 0;
-			magick.processedImageUrl = null;
-			magick.processedImageFormat = null;
-			magick.processedImageSize = 0;
-			magick.processedImageName = null;
-			magick.processedWidth = 0;
-			magick.processedHeight = 0;
-		} else {
-			magick.processedPreviewData = null;
-			magick.processedPreviewWidth = 0;
-			magick.processedPreviewHeight = 0;
-			magick.processedImageUrl = await cloneBlobUrl(entry.blobUrl);
-			magick.processedImageSize = entry.size;
-			magick.processedPreviewUrl = entry.previewBlobUrl
-				? await cloneBlobUrl(entry.previewBlobUrl)
-				: null;
-			magick.processedImageFormat = entry.format;
-			const base = basenameWithoutExtension(magick.originalName);
-			magick.processedImageName = buildOutputFilename({
-				name: base,
-				ext: outputExtensionForFormat(entry.format),
-				format: entry.format.toLowerCase(),
-				width: entry.width,
-				height: entry.height
-			});
-			magick.processedWidth = entry.width;
-			magick.processedHeight = entry.height;
+			magick.processedImageSize = entry.isOriginal ? 0 : entry.size;
+			magick.processedImageFormat = entry.isOriginal ? null : entry.format;
+			magick.processedImageName = entry.isOriginal
+				? null
+				: buildOutputFilename({
+						name: basenameWithoutExtension(magick.originalName),
+						ext: outputExtensionForFormat(entry.format),
+						format: entry.format.toLowerCase(),
+						width: entry.width,
+						height: entry.height
+					});
+			magick.processedWidth = entry.isOriginal ? 0 : entry.width;
+			magick.processedHeight = entry.isOriginal ? 0 : entry.height;
+			magick.statsMessage = entry.statsMessage;
+			magick.processedImageTime = entry.time;
+			magick.hasUnsavedEdits = !entry.isOriginal && !entry.saved;
+			if (entry.isOriginal) magick.clearPreviewSnapshot();
+			else magick.markPreviewFresh();
+			magick.hasError = false;
+			magick.errorMessage = null;
+			magick.cropAspectRatio = 'free';
+			return true;
+		} catch (error) {
+			if (request === this._restoreRequest) console.warn('Could not restore history image:', error);
+			return false;
+		} finally {
+			if (request === this._restoreRequest) this._restoreIndex = null;
 		}
-		magick.statsMessage = entry.statsMessage;
-		magick.processedImageTime = entry.time;
-		magick.hasUnsavedEdits = !entry.isOriginal && !entry.saved;
-		// The restored preview was rendered from the restored settings, so
-		// re-mark them fresh, undo/redo itself must never read as stale.
-		if (entry.isOriginal) magick.clearPreviewSnapshot();
-		else magick.markPreviewFresh();
-		magick.hasError = false;
-		magick.errorMessage = null;
-		magick.cropMode = false;
-		magick.cropAspectRatio = 'free';
-		magick.cropSelection = null;
 	}
 
 	clear(): void {
 		this._generation++;
+		this._restoreRequest++;
+		this._restoreIndex = null;
 		this.revokeAll();
 		this.entries = [];
 		this.pointer = -1;

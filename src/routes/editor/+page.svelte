@@ -186,14 +186,14 @@
 	async function handleUndo(): Promise<void> {
 		const target = history.undoTargetLabel;
 		if (!target) return;
-		await history.undo(magick);
+		if (!(await history.undo(magick))) return;
 		showNotice(`Undid - ${target}`);
 	}
 
 	async function handleRedo(): Promise<void> {
 		const target = history.redoTargetLabel;
 		if (!target) return;
-		await history.redo(magick);
+		if (!(await history.redo(magick))) return;
 		showNotice(`Redid - ${target}`);
 	}
 

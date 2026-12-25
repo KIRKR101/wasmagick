@@ -24,6 +24,7 @@ function entry(id: number, settings: MagickSettings, label: string): HistoryEntr
 let nextUrl = 0;
 
 beforeEach(() => {
+	vi.clearAllMocks();
 	nextUrl = 0;
 	vi.stubGlobal(
 		'fetch',
@@ -150,6 +151,54 @@ describe('HistoryState target labels', () => {
 		expect(state.processedImageUrl).toMatch(/^blob:clone-/);
 		expect(state.processedImageName).toBe('photo-edited.webp');
 		expect(state.markPreviewFresh).toHaveBeenCalled();
+	});
+
+	it('applies only the newest navigation when preview reads finish out of order', async () => {
+		const h = new HistoryState();
+		const state = magick();
+		h.entries = [
+			{
+				...entry(1, { ...DEFAULT_SETTINGS, resizeW: 10 }, 'Small'),
+				previewBlobUrl: 'blob:preview'
+			},
+			entry(2, { ...DEFAULT_SETTINGS, resizeW: 20 }, 'Medium'),
+			entry(3, { ...DEFAULT_SETTINGS, resizeW: 30 }, 'Large')
+		];
+		h.pointer = 2;
+		const medium = Promise.withResolvers<Response>();
+		vi.mocked(fetch).mockReturnValueOnce(medium.promise);
+		const older = h.undo(state);
+		const latest = h.undo(state);
+
+		expect(h.pointer).toBe(2);
+		expect(state.processedImageUrl).toBe('blob:processed');
+		expect(await latest).toBe(true);
+		const output = state.processedImageUrl;
+		expect(state.settings.resizeW).toBe(10);
+		expect(state.processedPreviewUrl).not.toBeNull();
+		medium.resolve(new Response(new Blob(['medium'])));
+		expect(await older).toBe(false);
+		expect(h.pointer).toBe(0);
+		expect(state.processedImageUrl).toBe(output);
+	});
+
+	it('keeps the current image if a history preview cannot be restored', async () => {
+		const h = new HistoryState();
+		const state = magick();
+		h.entries = [
+			{ ...entry(1, DEFAULT_SETTINGS, 'Previous'), previewBlobUrl: 'blob:missing' },
+			entry(2, DEFAULT_SETTINGS, 'Current')
+		];
+		h.pointer = 1;
+		vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(new Response(new Blob(['image'])))
+			.mockResolvedValueOnce(new Response(null, { status: 404 }));
+		expect(await h.undo(state)).toBe(false);
+		expect(h.pointer).toBe(1);
+		expect(h.canUndo).toBe(true);
+		expect(state.processedImageUrl).toBe('blob:processed');
+		expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:processed');
 	});
 
 	it('marks and clears entries while releasing owned URLs', () => {

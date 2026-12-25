@@ -23,19 +23,19 @@
 	async function undo() {
 		const target = history.undoTargetLabel;
 		if (!target) return;
-		await history.undo(magick);
+		if (!(await history.undo(magick))) return;
 		onNavigate?.(`Undid - ${target}`);
 	}
 
 	async function redo() {
 		const target = history.redoTargetLabel;
 		if (!target) return;
-		await history.redo(magick);
+		if (!(await history.redo(magick))) return;
 		onNavigate?.(`Redid - ${target}`);
 	}
 
 	async function jump(id: number, label: string) {
-		await history.jumpTo(magick, id);
+		if (!(await history.jumpTo(magick, id))) return;
 		onNavigate?.(`History - ${label}`);
 	}
 
@@ -110,7 +110,7 @@
 							class="flex w-full flex-col border text-left transition-colors {isCurrent
 								? 'border-divider bg-muted/50'
 								: 'border-divider bg-transparent hover:border-foreground/50 hover:bg-muted/30'}"
-							aria-current={isCurrent}
+							aria-current={isCurrent ? 'true' : undefined}
 						>
 							<div class="flex items-center gap-2.5 px-2 py-1.5">
 								<div
