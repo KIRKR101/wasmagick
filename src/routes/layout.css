@@ -586,7 +586,6 @@ input[type='number'] {
 	box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
 	transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 	will-change: height;
-	padding-bottom: env(safe-area-inset-bottom, 0px);
 	overflow: hidden;
 }
 

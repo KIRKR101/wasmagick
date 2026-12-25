@@ -192,7 +192,12 @@
 
 	function scrollToTab(tabId: EditorSection) {
 		const el = tabsRef?.querySelector(`[data-tab="${tabId}"]`);
-		el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		el?.scrollIntoView({
+			behavior: reduceMotion ? 'instant' : 'smooth',
+			block: 'nearest',
+			inline: 'center'
+		});
 	}
 
 	function setSection(id: EditorSection) {
