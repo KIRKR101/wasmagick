@@ -203,14 +203,31 @@ describe('HistoryState target labels', () => {
 
 	it('marks and clears entries while releasing owned URLs', () => {
 		const h = new HistoryState();
-		h.entries = [entry(1, structuredClone(DEFAULT_SETTINGS), 'Processed')];
+		h.entries = [
+			{ ...entry(1, structuredClone(DEFAULT_SETTINGS), 'Processed'), outputUrl: 'blob:output' }
+		];
 		h.pointer = 0;
-		h.markCurrentSaved();
+		h.saveMarkerForOutput('blob:output')?.();
 		expect(h.current?.saved).toBe(true);
 		h.clear();
 		expect(h.count).toBe(0);
 		expect(h.pointer).toBe(-1);
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+	});
+
+	it('marks the exported entry even when a newer output becomes current', async () => {
+		const h = new HistoryState();
+		const state = magick();
+		const pending = h.pushFromMagick(state, 'First output');
+		const markSaved = h.saveMarkerForOutput('blob:processed');
+		await pending;
+
+		state.processedImageUrl = 'blob:newer';
+		await h.pushFromMagick(state, 'Newer output');
+		expect(markSaved).toBeTypeOf('function');
+		markSaved?.();
+		expect(h.entries[0].saved).toBe(true);
+		expect(h.current?.saved).toBe(false);
 	});
 
 	it('discards a pending entry when history is cleared', async () => {

@@ -584,6 +584,36 @@ describe('processing snapshots', () => {
 	});
 });
 
+describe('native export', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('preserves the filename and unsaved status when a newer output arrives during save', async () => {
+		const input = Promise.withResolvers<Response>();
+		const save = Promise.withResolvers<'saved'>();
+		const saveFile = vi.fn(() => save.promise);
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => input.promise)
+		);
+		vi.stubGlobal('window', { wasmagick: { saveFile } });
+		const magick = useMagick();
+		magick.processedImageUrl = 'blob:old';
+		magick.processedImageName = 'old.png';
+		magick.hasUnsavedEdits = true;
+
+		const pending = magick.downloadImage();
+		magick.processedImageUrl = 'blob:new';
+		magick.processedImageName = 'new.png';
+		input.resolve(new Response(new Uint8Array([1])));
+		save.resolve('saved');
+
+		expect(await pending).toBe('saved');
+		expect(fetch).toHaveBeenCalledWith('blob:old');
+		expect(saveFile).toHaveBeenCalledWith({ name: 'old.png', data: new Uint8Array([1]) });
+		expect(magick.hasUnsavedEdits).toBe(true);
+	});
+});
+
 describe('preview staleness', () => {
 	let staleMagick: MagickState;
 

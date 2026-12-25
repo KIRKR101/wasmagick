@@ -2456,14 +2456,17 @@ export class MagickState {
 	}
 
 	async downloadImage(): Promise<'saved' | 'cancelled' | 'failed'> {
-		if (!this.processedImageUrl || !this.processedImageName) return 'failed';
+		const url = this.processedImageUrl;
+		const name = this.processedImageName;
+		if (!url || !name) return 'failed';
 
 		if (window.wasmagick) {
 			try {
-				const response = await fetch(this.processedImageUrl);
+				const response = await fetch(url);
+				if (!response.ok) return 'failed';
 				const data = new Uint8Array(await response.arrayBuffer());
-				const result = await window.wasmagick.saveFile({ name: this.processedImageName, data });
-				if (result === 'saved') this.hasUnsavedEdits = false;
+				const result = await window.wasmagick.saveFile({ name, data });
+				if (result === 'saved' && this.processedImageUrl === url) this.hasUnsavedEdits = false;
 				return result;
 			} catch (err) {
 				console.error('Export failed:', err);
@@ -2472,12 +2475,12 @@ export class MagickState {
 		}
 
 		const a = document.createElement('a');
-		a.href = this.processedImageUrl;
-		a.download = this.processedImageName;
+		a.href = url;
+		a.download = name;
 		document.body.appendChild(a);
 		a.click();
 		document.body.removeChild(a);
-		this.hasUnsavedEdits = false;
+		if (this.processedImageUrl === url) this.hasUnsavedEdits = false;
 		return 'saved';
 	}
 }

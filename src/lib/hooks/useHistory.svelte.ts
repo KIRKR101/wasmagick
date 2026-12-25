@@ -175,6 +175,8 @@ export interface HistoryEntry {
 	settings: MagickSettings;
 	/** History-owned blob URL. Survives magick re-processing. */
 	blobUrl: string;
+	/** Editor-owned URL used to identify which output an export started with. */
+	outputUrl?: string;
 	/** Optional bounded preview for outputs too large for direct browser decoding. */
 	previewBlobUrl?: string;
 	width: number;
@@ -229,6 +231,8 @@ export class HistoryState {
 	// Non-reactive internal set tracking blob URLs pending revoke.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	private _urlsToRevoke: Set<string> = new Set();
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	private _pendingOutputs = new Map<string, HistoryEntry>();
 	private _generation = 0;
 	private _restoreRequest = 0;
 	private _restoreIndex = $state<number | null>(null);
@@ -323,6 +327,7 @@ export class HistoryState {
 			label,
 			settings: snapSettings(magick.processedSettings ?? magick.settings),
 			blobUrl: '',
+			outputUrl: sourceUrl,
 			width: magick.processedWidth,
 			height: magick.processedHeight,
 			format: magick.processedImageFormat ?? magick.settings.imageFormat.toLowerCase(),
@@ -333,12 +338,19 @@ export class HistoryState {
 			saved: false,
 			statsMessage: magick.statsMessage
 		};
-		entry.blobUrl = await cloneBlobUrl(sourceUrl);
+		this._pendingOutputs.set(sourceUrl, entry);
 		try {
-			if (previewUrl) entry.previewBlobUrl = await cloneBlobUrl(previewUrl);
+			const [image, preview] = await Promise.all([
+				readBlobUrl(sourceUrl),
+				previewUrl ? readBlobUrl(previewUrl) : null
+			]);
+			entry.blobUrl = URL.createObjectURL(image);
+			if (preview) entry.previewBlobUrl = URL.createObjectURL(preview);
 		} catch (error) {
-			URL.revokeObjectURL(entry.blobUrl);
-			throw error;
+			if (generation === this._generation) console.warn('Could not store history image:', error);
+			return;
+		} finally {
+			if (this._pendingOutputs.get(sourceUrl) === entry) this._pendingOutputs.delete(sourceUrl);
 		}
 		if (generation !== this._generation) {
 			URL.revokeObjectURL(entry.blobUrl);
@@ -376,9 +388,15 @@ export class HistoryState {
 		return this.canUndo && this.restore(magick, this.navigationIndex - 1);
 	}
 
-	/** Mark the current entry's processed result as downloaded. */
-	markCurrentSaved(): void {
-		if (this.current) this.current.saved = true;
+	/** Capture the history entry before export can yield to another editor action. */
+	saveMarkerForOutput(url: string): (() => void) | undefined {
+		const entry =
+			this._pendingOutputs.get(url) ?? this.entries.find((item) => item.outputUrl === url);
+		if (!entry) return;
+		return () => {
+			const target = this.entries.find((item) => item.id === entry.id) ?? entry;
+			target.saved = true;
+		};
 	}
 
 	async redo(magick: MagickState): Promise<boolean> {
@@ -421,6 +439,7 @@ export class HistoryState {
 			if (currentOutput) URL.revokeObjectURL(currentOutput);
 			if (magick.processedPreviewUrl) URL.revokeObjectURL(magick.processedPreviewUrl);
 
+			entry.outputUrl = nextOutput ?? undefined;
 			this.pointer = index;
 			magick.cancelCrop();
 			magick.settings = snapSettings(entry.settings);
@@ -461,6 +480,7 @@ export class HistoryState {
 
 	clear(): void {
 		this._generation++;
+		this._pendingOutputs.clear();
 		this._restoreRequest++;
 		this._restoreIndex = null;
 		this.revokeAll();

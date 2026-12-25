@@ -264,11 +264,13 @@
 
 	/** Download the processed result and mark it saved in history. */
 	async function downloadCurrent(): Promise<void> {
-		if (!magick.processedImageUrl) return;
+		const outputUrl = magick.processedImageUrl;
+		if (!outputUrl) return;
+		const markSaved = history.saveMarkerForOutput(outputUrl);
 		const stale = magick.isStale;
 		const result = await magick.downloadImage();
 		if (result === 'saved') {
-			history.markCurrentSaved();
+			markSaved?.();
 			if (window.wasmagick) {
 				showNotice(
 					stale ? 'Image saved, settings changed since preview' : 'Image saved',
