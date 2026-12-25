@@ -100,7 +100,7 @@
 		initialCrop?: { x: number; y: number; w: number; h: number } | null;
 		onBrowse?: () => void;
 		onPaste?: (file: File) => void;
-		onStateChange?: (s: { zoom: number }) => void;
+		onStateChange?: (s: { zoom: number; comparing: boolean; split: boolean }) => void;
 		onAnnotationPlace?: (placement: AnnotationPlacement) => void;
 		onAnnotationPlacementChange?: (active: boolean) => void;
 		onCropConfirm?: (crop: CropRect) => void;
@@ -390,7 +390,11 @@
 	);
 
 	$effect(() => {
-		if (splitMode && annotationPlacementActive) onAnnotationPlacementChange(false);
+		if (annotationPlacementActive && annotationMenuActive) {
+			isComparing = false;
+			compareLocked = false;
+			splitMode = false;
+		}
 	});
 
 	let annotationPoint = $derived.by(() => {
@@ -476,9 +480,8 @@
 			processedImageUrl !== originalImageUrl
 	);
 
-	// Report state (zoom) to parent for the status bar.
 	$effect(() => {
-		onStateChange({ zoom: currentZoom });
+		onStateChange({ zoom: currentZoom, comparing: compareActive, split: splitMode && canSplit });
 	});
 
 	function zoomAt(clientX: number, clientY: number, targetZoom: number) {
@@ -560,7 +563,9 @@
 		zoomAt(x, y, currentZoom / 1.1);
 	}
 	export function startCompare() {
-		if (processedImageUrl && !cropActive) isComparing = true;
+		if (!processedImageUrl || cropActive) return;
+		if (annotationPlacementActive) onAnnotationPlacementChange(false);
+		isComparing = true;
 	}
 	export function endCompare() {
 		skipNextFit = true;
@@ -577,9 +582,6 @@
 		const quickTap = performance.now() - comparePressStart < 250;
 		endCompare();
 		if (quickTap && processedImageUrl) compareLocked = !compareLocked;
-	}
-	export function isCompareActive() {
-		return compareActive;
 	}
 	export function toggleSplitCompare() {
 		if (canSplit && !cropActive) {
@@ -810,7 +812,7 @@
 			return;
 		if (e.code === 'Space') {
 			e.preventDefault();
-			if (!isComparing) isComparing = true;
+			if (!isComparing) startCompare();
 		}
 	}
 
@@ -1007,10 +1009,18 @@
 			{/if}
 			{#if annotationMenuActive && annotationPlacementActive && !compareActive}
 				<div
-					class="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 border border-divider bg-chrome/90 px-2 py-1 font-mono text-[11px] text-foreground backdrop-blur-sm"
-					role="status"
+					class="absolute top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 border border-divider bg-chrome/95 px-2 font-mono text-[11px] text-foreground"
 				>
-					CLICK TO PLACE · ESC TO EXIT
+					<span role="status" class="whitespace-nowrap">Choose a point on the image</span>
+					<button
+						type="button"
+						class="min-h-11 min-w-11 cursor-pointer px-1 text-foreground underline underline-offset-4 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+						onpointerdown={(event) => event.stopPropagation()}
+						ontouchstart={(event) => event.stopPropagation()}
+						onclick={() => onAnnotationPlacementChange(false)}
+					>
+						Done
+					</button>
 				</div>
 			{/if}
 			{#if compareActive}

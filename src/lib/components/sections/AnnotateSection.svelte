@@ -237,7 +237,7 @@
 					<div class="min-w-0">
 						<p class="font-mono text-[11px] text-foreground">Place on canvas</p>
 						<p class="mt-0.5 font-mono text-[11px] leading-relaxed text-muted-foreground">
-							Click the image to set gravity and offset.
+							Choose a point on the image to set gravity and offset.
 						</p>
 					</div>
 					<button
@@ -256,7 +256,7 @@
 					<p
 						class="mt-2 border-t border-dashed border-foreground/20 pt-2 font-mono text-[11px] text-muted-foreground"
 					>
-						Placement mode on · press Esc to exit
+						Select Done to exit placement mode.
 					</p>
 				{/if}
 			</div>

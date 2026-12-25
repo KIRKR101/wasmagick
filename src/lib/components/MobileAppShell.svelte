@@ -78,8 +78,15 @@
 		panelOpen = !panelOpen;
 	}
 
-	function onViewportStateChange(st: { zoom: number }) {
-		viewportZoom = st.zoom;
+	function onViewportStateChange(state: { zoom: number; comparing: boolean; split: boolean }) {
+		viewportZoom = state.zoom;
+		isComparing = state.comparing;
+		splitMode = state.split;
+	}
+
+	function startAnnotationPlacement(active: boolean) {
+		if (active) panelOpen = false;
+		onAnnotationPlacementChange(active);
 	}
 
 	// Close the bottom sheet so the crop overlay is visible on the canvas.
@@ -143,19 +150,16 @@
 
 	function handleCompareStart() {
 		viewport?.pressCompareDown();
-		isComparing = viewport?.isCompareActive() ?? false;
 	}
 	function handleCompareEnd() {
 		viewport?.pressCompareUp();
-		isComparing = viewport?.isCompareActive() ?? false;
 	}
 	function handleCompareCancel() {
 		viewport?.endCompare();
-		isComparing = viewport?.isCompareActive() ?? false;
 	}
 
 	function handleToggleSplit() {
-		splitMode = viewport?.toggleSplitCompare() ?? false;
+		viewport?.toggleSplitCompare();
 	}
 
 	function handleFitToScreen() {
@@ -255,7 +259,7 @@
 		{presets}
 		bind:activeSection
 		{annotationPlacementActive}
-		{onAnnotationPlacementChange}
+		onAnnotationPlacementChange={startAnnotationPlacement}
 		{onProcess}
 		{onCancel}
 		{onDownload}
