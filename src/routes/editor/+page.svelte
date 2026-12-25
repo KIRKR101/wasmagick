@@ -21,7 +21,10 @@
 	const magick = useMagick();
 	const history = useHistory();
 	const presets = usePresets();
-	const guard = useReplaceGuard();
+	const guard = useReplaceGuard(
+		hasUnsavedWork,
+		() => !!magick.processedImageUrl || history.entries.some((entry) => !entry.isOriginal)
+	);
 
 	let debugMode = $state(false);
 	let globalDragging = $state(false);
@@ -30,7 +33,16 @@
 	let activeSection = $state<EditorSection>('geometry');
 	let isMobile = $state(false);
 	let annotationPlacementActive = $state(false);
-	let savedSettingsSignature = $state<string | null>(null);
+	let originalSettingsSignature = $state<string | null>(null);
+
+	function hasUnsavedWork(): boolean {
+		if (!magick.sourceBytes) return false;
+		if (magick.hasUnsavedEdits || magick.cropSelection) return true;
+		const savedSignature = magick.processedImageUrl
+			? magick.lastProcessedSignature
+			: originalSettingsSignature;
+		return savedSignature !== JSON.stringify(magick.settings);
+	}
 	installClipboardPaste(guard, replaceImage);
 
 	$effect(() => {
@@ -68,10 +80,7 @@
 		const handler = (e: MediaQueryListEvent) => (isMobile = e.matches);
 		mql.addEventListener('change', handler);
 		const beforeUnload = (event: BeforeUnloadEvent) => {
-			if (window.wasmagick || !magick.sourceBytes) return;
-			if (!magick.hasUnsavedEdits && JSON.stringify(magick.settings) === savedSettingsSignature)
-				return;
-			event.preventDefault();
+			if (!window.wasmagick && hasUnsavedWork()) event.preventDefault();
 		};
 		window.addEventListener('beforeunload', beforeUnload);
 		return () => {
@@ -238,7 +247,7 @@
 		annotationPlacementActive = false;
 		const ok = await magick.setSourceFile(file);
 		if (ok) {
-			savedSettingsSignature = JSON.stringify(magick.settings);
+			originalSettingsSignature = JSON.stringify(magick.settings);
 			history.clear();
 			await history.resetToOriginal(magick);
 			setTimeout(() => viewport?.fitImageToScreen(), 100);
@@ -250,17 +259,15 @@
 		annotationPlacementActive = false;
 		history.clear();
 		magick.clearSource();
-		savedSettingsSignature = null;
+		originalSettingsSignature = null;
 	}
 
 	/** Download the processed result and mark it saved in history. */
 	async function downloadCurrent(): Promise<void> {
 		if (!magick.processedImageUrl) return;
 		const stale = magick.isStale;
-		const settingsAtSave = JSON.stringify(magick.settings);
 		const result = await magick.downloadImage();
 		if (result === 'saved') {
-			if (!stale) savedSettingsSignature = settingsAtSave;
 			history.markCurrentSaved();
 			if (window.wasmagick) {
 				showNotice(
@@ -283,7 +290,7 @@
 	function handleKeydown(e: KeyboardEvent) {
 		// While the settings overlay is open the editor behind it stays
 		// mounted but must not react to shortcuts (the overlay handles Escape).
-		if (settingsOpen) return;
+		if (settingsOpen || guard.pending) return;
 		const cmdOrCtrl = usesShortcutModifier(e);
 		const inField =
 			e.target instanceof HTMLInputElement ||
@@ -431,6 +438,19 @@
 
 	onMount(() => window.wasmagick?.onMenuAction?.(handleMenuAction));
 
+	onMount(() => {
+		const serviceWorker = navigator.serviceWorker;
+		if (!serviceWorker) return;
+		function onSharedImage(event: MessageEvent) {
+			if (event.data?.type !== 'SHARED_IMAGE' || !event.data.file) return;
+			const { name, type, data } = event.data.file;
+			const file = new File([new Uint8Array(data)], name, { type });
+			guard.requestReplace(file, replaceImage);
+		}
+		serviceWorker.addEventListener('message', onSharedImage);
+		return () => serviceWorker.removeEventListener('message', onSharedImage);
+	});
+
 	async function handleGlobalDrop(e: DragEvent) {
 		e.preventDefault();
 		globalDragging = false;
@@ -447,7 +467,6 @@
 		resolveInitialTheme();
 
 		presets.load();
-		guard.install(magick, history);
 
 		// Native ImageMagick handles ordinary images. RAW falls back to WASM on
 		// bundles built without LibRaw (notably the stock Linux/Windows builds).
@@ -466,17 +485,6 @@
 			await magick.initWasm(debugMode);
 		}
 
-		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker.addEventListener('message', (event) => {
-				if (event.data?.type === 'SHARED_IMAGE' && event.data?.file) {
-					const { name, type, data } = event.data.file;
-					const blob = new Blob([new Uint8Array(data)], { type });
-					const file = new File([blob], name, { type });
-					replaceImage(file);
-				}
-			});
-		}
-
 		if (window.wasmagick) {
 			window.wasmagick.onOpenFile(({ name, type, data }) => {
 				guard.requestReplace(new File([data], name, { type }), replaceImage);
@@ -490,7 +498,7 @@
 		window.wasmagick.updateMenuState({
 			hasImage: magick.originalImageUrl != null,
 			hasProcessedImage: magick.processedImageUrl != null,
-			hasUnsavedEdits: magick.hasUnsavedEdits,
+			hasUnsavedEdits: hasUnsavedWork(),
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
 			hasAdjustments: isSettingsDirty(magick.settings),

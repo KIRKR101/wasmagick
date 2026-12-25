@@ -3,7 +3,9 @@
 		Dialog,
 		DialogPortal,
 		DialogOverlay,
-		DialogContent
+		DialogContent,
+		DialogTitle,
+		DialogDescription
 	} from '$lib/components/ui/dialog/index.js';
 	import X from 'phosphor-svelte/lib/X';
 
@@ -35,7 +37,15 @@
 	}
 </script>
 
-<Dialog bind:open>
+<Dialog
+	bind:open={
+		() => open,
+		(next) => {
+			open = next;
+			if (!next) onCancel();
+		}
+	}
+>
 	<DialogPortal>
 		<DialogOverlay
 			class="fixed inset-0 isolate z-50 bg-black/5 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
@@ -44,7 +54,7 @@
 			class="fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-0 rounded-none border border-divider bg-chrome p-0 font-mono text-sm text-foreground duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
 			showCloseButton={false}
 		>
-			<div
+			<DialogTitle
 				class="border-b border-divider px-4 py-3 text-xs tracking-wider text-muted-foreground uppercase"
 			>
 				{#if kind === 'close'}
@@ -58,14 +68,14 @@
 				{:else}
 					Replace current image?
 				{/if}
-			</div>
+			</DialogTitle>
 
-			<div class="px-4 py-4 text-xs leading-relaxed text-muted-foreground">
+			<DialogDescription class="px-4 py-4 text-xs leading-relaxed text-muted-foreground">
 				{#if kind === 'close'}
 					{#if hasUnsavedEdits}
 						You have unsaved edits to the current image
 						{#if fileName}<span class="font-medium text-foreground">({fileName})</span>{/if}.
-						Closing it will discard the processed result and history.
+						Closing it will discard your adjustments and any image history.
 					{:else}
 						Are you sure you want to close the current image
 						{#if fileName}<span class="font-medium text-foreground">({fileName})</span>{/if}? The
@@ -84,13 +94,13 @@
 				{:else if hasUnsavedEdits}
 					You have unsaved edits to the current image
 					{#if fileName}<span class="font-medium text-foreground">({fileName})</span>{/if}.
-					Replacing it will discard the processed result and history.
+					Replacing it will discard your adjustments and any image history.
 				{:else}
 					Are you sure you want to replace the current image
 					{#if fileName}<span class="font-medium text-foreground">({fileName})</span>{/if}? The
 					processed result and history will be discarded.
 				{/if}
-			</div>
+			</DialogDescription>
 
 			<div class="flex items-center justify-end gap-2 border-t border-divider px-4 py-3">
 				<button

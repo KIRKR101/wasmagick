@@ -1,19 +1,4 @@
-/**
- * useReplaceGuard - coordinates image replacement (drop, paste, file input)
- * with a dirty-state confirmation.
- *
- * "Dirty" means the current image has a processed result that would be lost
- * on replacement or close (regardless of whether it was downloaded). When
- * dirty, `requestReplace(file)` stages the file and the caller renders a
- * ConfirmDialog; on confirm, `confirmReplace()` proceeds.
- *
- * Also installs a global `paste` listener that converts clipboard images to
- * a File and routes them through `requestReplace`.
- */
-
 import { onMount } from 'svelte';
-import type { MagickState } from '$lib/useMagick.svelte';
-import type { HistoryState } from './useHistory.svelte';
 
 export type PendingAction = { kind: 'replace'; file: File } | { kind: 'close' };
 
@@ -25,18 +10,17 @@ export class ReplaceGuardState {
 	/** Callback to run after a confirmed close. */
 	private _onClose: (() => void) | null = null;
 
-	get isDirty(): boolean {
-		// A processed result exists that would be lost on replacement.
-		// `this._magick` is set in `install`.
-		return this._magick ? this._magick.processedImageUrl != null : false;
+	constructor(
+		private readonly hasUnsavedWork: () => boolean,
+		private readonly hasHistory: () => boolean
+	) {}
+
+	get hasUnsavedEdits(): boolean {
+		return this.hasUnsavedWork();
 	}
 
-	private _magick: MagickState | null = null;
-	private _history: HistoryState | null = null;
-
-	install(magick: MagickState, history: HistoryState): void {
-		this._magick = magick;
-		this._history = history;
+	private get shouldConfirm(): boolean {
+		return this.hasUnsavedEdits || this.hasHistory();
 	}
 
 	/**
@@ -44,7 +28,8 @@ export class ReplaceGuardState {
 	 * expects the caller to render a ConfirmDialog. Otherwise runs immediately.
 	 */
 	requestReplace(file: File, onReplace: (file: File) => Promise<void>): void {
-		if (this.isDirty) {
+		if (this.shouldConfirm) {
+			this.cancelPending();
 			this.pending = { kind: 'replace', file };
 			this._onReplace = onReplace;
 		} else {
@@ -57,7 +42,8 @@ export class ReplaceGuardState {
 	 * expects the caller to render a ConfirmDialog. Otherwise runs immediately.
 	 */
 	requestClose(onClose: () => void): void {
-		if (this.isDirty) {
+		if (this.shouldConfirm) {
+			this.cancelPending();
 			this.pending = { kind: 'close' };
 			this._onClose = onClose;
 		} else {
@@ -124,6 +110,9 @@ export function installClipboardPaste(
 	});
 }
 
-export function useReplaceGuard(): ReplaceGuardState {
-	return new ReplaceGuardState();
+export function useReplaceGuard(
+	hasUnsavedWork: () => boolean,
+	hasHistory: () => boolean
+): ReplaceGuardState {
+	return new ReplaceGuardState(hasUnsavedWork, hasHistory);
 }

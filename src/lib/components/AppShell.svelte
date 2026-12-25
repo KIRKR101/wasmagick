@@ -224,7 +224,7 @@
 	bind:open={confirmOpen}
 	fileName={currentImageName}
 	kind={confirmKind}
-	hasUnsavedEdits={magick.hasUnsavedEdits}
+	hasUnsavedEdits={guard.hasUnsavedEdits}
 	onConfirm={onConfirmReplace}
 	onCancel={onCancelReplace}
 />
