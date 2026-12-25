@@ -10,6 +10,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import CornersOut from 'phosphor-svelte/lib/CornersOut';
 	import {
 		normalizeRect,
 		clampCropToImage,
@@ -36,7 +37,8 @@
 		onConfirm,
 		onCancel,
 		onChange = () => {},
-		onAspectRatioChange = () => {}
+		onAspectRatioChange = () => {},
+		onFit
 	}: {
 		imageWidth: number;
 		imageHeight: number;
@@ -50,6 +52,7 @@
 		onCancel: () => void;
 		onChange?: (crop: CropRect | null) => void;
 		onAspectRatioChange?: (preset: string) => void;
+		onFit: () => void;
 	} = $props();
 
 	let _maskId = nextMaskId();
@@ -272,8 +275,15 @@
 
 	function onPointerCancel(e: PointerEvent) {
 		if (e.pointerId !== activePointerId) return;
+		cancelDrag();
+	}
+
+	function cancelDrag() {
+		if (activePointerId === null) return;
+		const pointerId = activePointerId;
 		cropRect = interaction === 'drawing' ? dragCropBefore : { ...startCrop };
 		finishInteraction();
+		if (overlayRef?.hasPointerCapture(pointerId)) overlayRef.releasePointerCapture(pointerId);
 	}
 
 	function finishInteraction() {
@@ -369,6 +379,14 @@
 	onpointerup={onPointerUp}
 	onpointercancel={onPointerCancel}
 	onlostpointercapture={onPointerCancel}
+	ontouchstart={(e) => {
+		if (e.touches.length > 1) cancelDrag();
+	}}
+	onwheel={(e) => {
+		if (activePointerId === null) return;
+		e.preventDefault();
+		e.stopPropagation();
+	}}
 	onpointerleave={onPointerLeave}
 >
 	<span id={`${_maskId}-keys`} class="sr-only">
@@ -540,6 +558,15 @@
 			{preset.label}
 		</button>
 	{/each}
+	<div class="mx-0.5 h-4 w-px bg-border"></div>
+	<button
+		type="button"
+		aria-label="Fit crop image to screen"
+		class="flex min-h-11 min-w-11 cursor-pointer items-center justify-center hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+		onclick={onFit}
+	>
+		<CornersOut class="size-4" />
+	</button>
 </div>
 
 <!-- Confirm / Cancel buttons -->

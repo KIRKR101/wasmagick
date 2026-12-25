@@ -488,7 +488,8 @@
 			fullPreviewTimer = null;
 		}
 		const oldZoom = currentZoom;
-		const newZoom = Math.max(10, Math.min(5000, targetZoom));
+		const minimumZoom = Math.min(10, getFitZoom());
+		const newZoom = Math.max(minimumZoom, Math.min(5000, targetZoom));
 		if (newZoom === oldZoom) return;
 		if (!viewportRef) return;
 		if (
@@ -522,11 +523,10 @@
 		const iw = displayedLogicalWidth || previewImageRef?.naturalWidth || 0;
 		const ih = displayedLogicalHeight || previewImageRef?.naturalHeight || 0;
 		if (!iw || !ih) return 100;
-		const padding = 12;
-		const cw = container.clientWidth - padding;
-		const ch = container.clientHeight - padding;
+		const cw = Math.max(1, container.clientWidth - (cropActive ? 32 : 12));
+		const ch = Math.max(1, container.clientHeight - (cropActive ? 128 : 12));
 		const scale = Math.min(cw / iw, ch / ih);
-		return Math.max(10, Math.min(5000, scale * 100));
+		return Math.min(5000, scale * 100);
 	}
 
 	export function fitImageToScreen() {
@@ -650,15 +650,17 @@
 	}
 
 	function onWheel(e: WheelEvent) {
-		if (showPlaceholder || previewUnavailable || cropActive) return;
+		if (showPlaceholder || previewUnavailable || (cropActive && !cropPreview)) return;
 		e.preventDefault();
 		zoomAt(e.clientX, e.clientY, currentZoom * Math.exp(-e.deltaY * 0.001));
 	}
 
 	function onPointerDown(e: PointerEvent) {
 		if (e.pointerType === 'touch') return;
-		if (showPlaceholder || previewUnavailable || e.button !== 0 || cropActive) return;
-		if (annotationPlacementActive && annotationMenuActive) {
+		if (showPlaceholder || previewUnavailable) return;
+		if (cropActive ? e.button !== 1 || !cropPreview : e.button !== 0) return;
+		if (cropActive) e.preventDefault();
+		if (!cropActive && annotationPlacementActive && annotationMenuActive) {
 			e.preventDefault();
 			e.stopPropagation();
 			placeAnnotationAt(e.clientX, e.clientY);
@@ -676,7 +678,7 @@
 	}
 
 	function onPointerMove(e: PointerEvent) {
-		if (e.pointerType === 'touch' || !isPanning || cropActive) return;
+		if (e.pointerType === 'touch' || !isPanning || capturedPointerId !== e.pointerId) return;
 		imageX = initialImageX + (e.clientX - startPointerX);
 		imageY = initialImageY + (e.clientY - startPointerY);
 	}
@@ -692,7 +694,7 @@
 	}
 
 	function onPointerUp(e: PointerEvent) {
-		if (e.pointerType === 'touch') return;
+		if (e.pointerType === 'touch' || capturedPointerId !== e.pointerId) return;
 		finishPan();
 	}
 
@@ -707,14 +709,14 @@
 	let lastTouchCenterY = 0;
 
 	function onTouchStart(e: TouchEvent) {
-		if (showPlaceholder || previewUnavailable || cropActive) return;
-		if (annotationPlacementActive && annotationMenuActive) {
+		if (showPlaceholder || previewUnavailable || (cropActive && !cropPreview)) return;
+		if (!cropActive && annotationPlacementActive && annotationMenuActive) {
 			e.preventDefault();
 			const touch = e.touches[0];
 			if (touch) placeAnnotationAt(touch.clientX, touch.clientY);
 			return;
 		}
-		if (e.touches.length === 1) {
+		if (e.touches.length === 1 && !cropActive) {
 			touchMode = 'pan';
 			touchPanStartX = e.touches[0].clientX;
 			touchPanStartY = e.touches[0].clientY;
@@ -733,7 +735,7 @@
 	}
 
 	function onTouchMove(e: TouchEvent) {
-		if (showPlaceholder || previewUnavailable || cropActive) return;
+		if (showPlaceholder || previewUnavailable || (cropActive && !cropPreview)) return;
 		if (touchMode === 'pan' && e.touches.length >= 1) {
 			e.preventDefault();
 			imageX = touchPanInitialImageX + (e.touches[0].clientX - touchPanStartX);
@@ -776,6 +778,7 @@
 		if (
 			showPlaceholder ||
 			previewUnavailable ||
+			cropActive ||
 			(annotationPlacementActive && annotationMenuActive)
 		)
 			return;
@@ -917,6 +920,7 @@
 					onCancel={onCropCancel}
 					onChange={onCropChange}
 					onAspectRatioChange={onCropAspectRatioChange}
+					onFit={fitImageToScreen}
 				/>
 			{:else}
 				<div class="space-y-3 text-center">
