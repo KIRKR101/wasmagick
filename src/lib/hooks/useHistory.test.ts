@@ -180,6 +180,14 @@ describe('HistoryState target labels', () => {
 		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:clone-2');
 	});
 
+	it('records the settings that produced the output when live settings have changed', async () => {
+		const h = new HistoryState();
+		const state = magick({ processedSettings: { ...DEFAULT_SETTINGS, resizeW: 50 } });
+		state.settings.resizeW = 100;
+		await h.pushFromMagick(state, 'Resize to 50');
+		expect(h.current?.settings.resizeW).toBe(50);
+	});
+
 	it('captures settings before asynchronously cloning the image', async () => {
 		const h = new HistoryState();
 		const state = magick();

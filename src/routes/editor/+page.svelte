@@ -85,7 +85,7 @@
 
 	// History label generator: a short description of the most recent change.
 	function describeSettings(): string {
-		const s = magick.settings;
+		const s = magick.processedSettings ?? magick.settings;
 		const parts: string[] = [];
 		// Geometry
 		if (s.cropX != null || s.cropY != null || s.cropW || s.cropH) {

@@ -554,6 +554,36 @@ describe('MagickState', () => {
 	});
 });
 
+describe('processing snapshots', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('keeps edits made during a native render separate from the completed preview', async () => {
+		const result = Promise.withResolvers<{
+			data: Uint8Array;
+			format: string;
+			width: number;
+			height: number;
+		}>();
+		vi.stubGlobal('window', { wasmagick: { processNativeImage: vi.fn(() => result.promise) } });
+		const magick = useMagick();
+		const complete = Promise.withResolvers<void>();
+		magick.sourceBytes = new Uint8Array([1]);
+		magick.nativeAvailable = true;
+		magick.settings.autoOrient = false;
+		magick.settings.resizeW = 50;
+
+		magick.processImage(false, complete.resolve);
+		magick.settings.resizeW = 100;
+		result.resolve({ data: new Uint8Array([2]), format: 'PNG', width: 50, height: 50 });
+		await complete.promise;
+
+		expect(magick.settings.resizeW).toBe(100);
+		expect(magick.processedSettings?.resizeW).toBe(50);
+		expect(magick.isStale).toBe(true);
+		magick.clearSource();
+	});
+});
+
 describe('preview staleness', () => {
 	let staleMagick: MagickState;
 

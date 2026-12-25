@@ -306,7 +306,7 @@ export class HistoryState {
 		const entry: HistoryEntry = {
 			id: nextId++,
 			label,
-			settings: snapSettings(magick.settings),
+			settings: snapSettings(magick.processedSettings ?? magick.settings),
 			blobUrl: '',
 			width: magick.processedWidth,
 			height: magick.processedHeight,

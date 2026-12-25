@@ -541,6 +541,7 @@ export class MagickState {
 	 * rendered. Compared against current settings to derive `isStale`.
 	 */
 	lastProcessedSignature = $state<string | null>(null);
+	processedSettings = $state.raw<MagickSettings | null>(null);
 	originalWidth = $state(0);
 	originalHeight = $state(0);
 	processedWidth = $state(0);
@@ -643,13 +644,15 @@ export class MagickState {
 	}
 
 	/** Snapshot current settings as the ones the visible preview was rendered from. */
-	markPreviewFresh(): void {
-		this.lastProcessedSignature = JSON.stringify(this.settings);
+	markPreviewFresh(settings = this.settings): void {
+		this.processedSettings = snapSettings(settings);
+		this.lastProcessedSignature = JSON.stringify(this.processedSettings);
 	}
 
 	/** Forget the preview snapshot (new/closed image, or reverted to original). */
 	clearPreviewSnapshot(): void {
 		this.lastProcessedSignature = null;
+		this.processedSettings = null;
 	}
 
 	/**
@@ -840,7 +843,13 @@ export class MagickState {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	private _pendingRequests = new Map<
 		number,
-		{ debugMode: boolean; onComplete?: () => void; startTime: number; sourceRevision: number }
+		{
+			debugMode: boolean;
+			onComplete?: () => void;
+			startTime: number;
+			sourceRevision: number;
+			settings: MagickSettings;
+		}
 	>();
 	private _processTimer: ReturnType<typeof setTimeout> | null = null;
 	private _abortController: AbortController | null = null;
@@ -1118,7 +1127,7 @@ export class MagickState {
 					appliedOptions.outputSize = data.length;
 					appliedOptions.processTime = elapsed + 'ms';
 					console.log('ImageMagickSettings', {
-						...this.settings,
+						...pending.settings,
 						...appliedOptions
 					});
 				}
@@ -1129,7 +1138,7 @@ export class MagickState {
 					elapsed,
 					width,
 					height,
-					appliedOptions,
+					pending.settings,
 					previewData,
 					previewWidth,
 					previewHeight
@@ -1877,6 +1886,14 @@ export class MagickState {
 	}
 
 	processImage(debugMode = false, onComplete?: () => void): void {
+		this.startProcessing(snapSettings(this.settings), debugMode, onComplete);
+	}
+
+	private startProcessing(
+		settings: MagickSettings,
+		debugMode: boolean,
+		onComplete?: () => void
+	): void {
 		this.cancelCrop();
 		this.hasError = false;
 		this.errorMessage = null;
@@ -1891,6 +1908,8 @@ export class MagickState {
 		this._abortController?.abort();
 		this._abortController = new AbortController();
 		this._processGeneration++;
+		this._latestWorkerRequestId = ++this._requestId;
+		this._pendingRequests.clear();
 		this.processingStartedAt = performance.now();
 		this.processingElapsedMs = 0;
 		this._startElapsedTimer();
@@ -1899,7 +1918,7 @@ export class MagickState {
 		// Neither engine can decode SVG reliably in our supported builds. Render
 		// it in the browser first so both engines receive the same PNG bytes.
 		if (isSvgInputName(this.originalName)) {
-			void this._processSvg(debugMode, onComplete);
+			void this._processSvg(settings, debugMode, onComplete);
 			return;
 		}
 
@@ -1908,7 +1927,7 @@ export class MagickState {
 			window.wasmagick?.processNativeImage &&
 			(!isRawInputName(this.originalName) || this.nativeRawAvailable);
 		if (useNative) {
-			this._processViaNative(debugMode, onComplete);
+			this._processViaNative(settings, debugMode, onComplete);
 			return;
 		}
 
@@ -1928,11 +1947,11 @@ export class MagickState {
 		// the generation.
 		const signal = this._abortController.signal;
 		const generation = this._processGeneration;
-		const fontFamily = this.settings.annotateFontFamily?.trim() ?? '';
+		const fontFamily = settings.annotateFontFamily?.trim() ?? '';
 		const needsFontSync =
 			this._worker != null &&
 			this.workerReady &&
-			this.settings.annotateText?.trim().length > 0 &&
+			settings.annotateText?.trim().length > 0 &&
 			fontFamily.length > 0 &&
 			isLocalFont(fontFamily) &&
 			!this._workerSyncedFonts.has(fontFamily);
@@ -1943,22 +1962,26 @@ export class MagickState {
 					// The worker never got the bytes; render on the main
 					// thread instead (correct output, frozen UI; this matches the old
 					// behavior for every local-font job).
-					this._processOnMainThread(debugMode, onComplete);
+					this._processOnMainThread(settings, debugMode, onComplete);
 					return;
 				}
-				this._dispatchWasmProcess(debugMode, onComplete);
+				this._dispatchWasmProcess(settings, debugMode, onComplete);
 			});
 			return;
 		}
-		this._dispatchWasmProcess(debugMode, onComplete);
+		this._dispatchWasmProcess(settings, debugMode, onComplete);
 	}
 
-	private _dispatchWasmProcess(debugMode = false, onComplete?: () => void): void {
+	private _dispatchWasmProcess(
+		settings: MagickSettings,
+		debugMode: boolean,
+		onComplete?: () => void
+	): void {
 		if (this._abortController?.signal.aborted) return;
 		if (this._worker && this.workerReady) {
-			this._processViaWorker(debugMode, onComplete);
+			this._processViaWorker(settings, debugMode, onComplete);
 		} else {
-			this._processOnMainThread(debugMode, onComplete);
+			this._processOnMainThread(settings, debugMode, onComplete);
 		}
 	}
 
@@ -2029,7 +2052,11 @@ export class MagickState {
 		this._abortController = null;
 	}
 
-	private async _processSvg(debugMode = false, onComplete?: () => void): Promise<void> {
+	private async _processSvg(
+		settings: MagickSettings,
+		debugMode: boolean,
+		onComplete?: () => void
+	): Promise<void> {
 		const generation = this._processGeneration;
 		this.isLoading = true;
 		this.currentProcessingStep = 'Rasterizing SVG';
@@ -2048,6 +2075,7 @@ export class MagickState {
 				(!isRawInputName(this.originalName) || this.nativeRawAvailable);
 			if (useNative) {
 				await this._processViaNative(
+					settings,
 					debugMode,
 					onComplete,
 					rasterized.data,
@@ -2063,10 +2091,16 @@ export class MagickState {
 				this._finishProcessingProgress();
 				return;
 			}
-			if (this._worker && this.workerReady && !isLocalFont(this.settings.annotateFontFamily)) {
-				this._processViaWorker(debugMode, onComplete, rasterized.data, 'rasterized.png');
+			if (this._worker && this.workerReady && !isLocalFont(settings.annotateFontFamily)) {
+				this._processViaWorker(settings, debugMode, onComplete, rasterized.data, 'rasterized.png');
 			} else {
-				this._processOnMainThread(debugMode, onComplete, rasterized.data, 'rasterized.png');
+				this._processOnMainThread(
+					settings,
+					debugMode,
+					onComplete,
+					rasterized.data,
+					'rasterized.png'
+				);
 			}
 		} catch (err: unknown) {
 			if (generation !== this._processGeneration) return;
@@ -2079,7 +2113,8 @@ export class MagickState {
 	}
 
 	private async _processViaNative(
-		debugMode = false,
+		settings: MagickSettings,
+		debugMode: boolean,
 		onComplete?: () => void,
 		sourceOverride?: Uint8Array,
 		inputNameOverride?: string,
@@ -2096,7 +2131,6 @@ export class MagickState {
 
 		try {
 			if (generation !== this._processGeneration) return;
-			const settings = snapSettings(this.settings);
 			const effectiveInputName = inputNameOverride ?? this.originalName;
 			const effectiveWidth = overrideWidth ?? this.originalWidth;
 			const effectiveHeight = overrideHeight ?? this.originalHeight;
@@ -2165,7 +2199,7 @@ export class MagickState {
 				appliedOptions.outputDimensions = { width: result.width, height: result.height };
 				appliedOptions.outputSize = result.data.length;
 				appliedOptions.processTime = elapsed + 'ms';
-				console.log('ImageMagickSettings', { ...this.settings, ...appliedOptions });
+				console.log('ImageMagickSettings', { ...settings, ...appliedOptions });
 			}
 			this.handleDownload(
 				result.data,
@@ -2173,7 +2207,7 @@ export class MagickState {
 				elapsed,
 				result.width,
 				result.height,
-				appliedOptions,
+				settings,
 				result.previewData,
 				result.previewWidth,
 				result.previewHeight,
@@ -2198,7 +2232,8 @@ export class MagickState {
 				try {
 					this.nativeAvailable = false;
 					await this.initWasm(debugMode);
-					this.processImage(debugMode, onComplete);
+					if (generation === this._processGeneration)
+						this.startProcessing(settings, debugMode, onComplete);
 					return;
 				} catch (fallbackError: unknown) {
 					const fallbackMessage =
@@ -2214,7 +2249,8 @@ export class MagickState {
 	}
 
 	private _processViaWorker(
-		debugMode = false,
+		settings: MagickSettings,
+		debugMode: boolean,
 		onComplete?: () => void,
 		sourceOverride?: Uint8Array,
 		inputNameOverride?: string
@@ -2227,7 +2263,8 @@ export class MagickState {
 			debugMode,
 			onComplete,
 			startTime: performance.now(),
-			sourceRevision: this._sourceRevision
+			sourceRevision: this._sourceRevision,
+			settings
 		});
 		this._latestWorkerRequestId = requestId;
 		const message: {
@@ -2240,7 +2277,7 @@ export class MagickState {
 			id: requestId,
 			sourceRevision: this._sourceRevision,
 			inputName: inputNameOverride ?? this.originalName,
-			settings: snapSettings(this.settings)
+			settings
 		};
 		if (sourceOverride || this._workerSourceRevision !== this._sourceRevision) {
 			message.sourceBytes = sourceOverride ?? this.sourceBytes!;
@@ -2252,7 +2289,8 @@ export class MagickState {
 	}
 
 	private _processOnMainThread(
-		debugMode = false,
+		settings: MagickSettings,
+		debugMode: boolean,
 		onComplete?: () => void,
 		sourceOverride?: Uint8Array,
 		inputNameOverride?: string
@@ -2266,7 +2304,6 @@ export class MagickState {
 		// `processImageSync` the run completes and a pending cancel drops the
 		// result instead of publishing it.
 		const startTime = performance.now();
-		const settings = snapSettings(this.settings);
 		const sourceBytes = sourceOverride ?? this.sourceBytes;
 		if (!sourceBytes) {
 			this.statsMessage = 'No Image';
@@ -2278,12 +2315,13 @@ export class MagickState {
 		const expectedRevision = this._sourceRevision;
 		const generation = this._processGeneration;
 
+		let renderSettings = settings;
 		const runImageMagick = async (): Promise<void> => {
 			try {
 				if (generation !== this._processGeneration) return;
 				const { processImageSync } = await import('./magick-process');
 				if (generation !== this._processGeneration) return;
-				const result = processImageSync(sourceBytes, settings, inputName);
+				const result = processImageSync(sourceBytes, renderSettings, inputName);
 				if (this.sourceBytes !== expectedSource || this._sourceRevision !== expectedRevision) {
 					this.isLoading = false;
 					this._finishProcessingProgress();
@@ -2304,7 +2342,7 @@ export class MagickState {
 					elapsed,
 					result.width,
 					result.height,
-					appliedOptions,
+					settings,
 					result.previewData,
 					result.previewWidth,
 					result.previewHeight
@@ -2327,7 +2365,7 @@ export class MagickState {
 			ensureFont(fontFamily)
 				.then((loaded) => {
 					if (!loaded) {
-						settings.annotateFontFamily = DEFAULT_FONT;
+						renderSettings = { ...settings, annotateFontFamily: DEFAULT_FONT };
 						return ensureFont(DEFAULT_FONT);
 					}
 					return true;
@@ -2342,13 +2380,13 @@ export class MagickState {
 		}
 	}
 
-	handleDownload(
+	private handleDownload(
 		data: Uint8Array,
 		format: string,
 		time: number,
 		newWidth: number,
 		newHeight: number,
-		_appliedOptions: AppliedOptions,
+		settings: MagickSettings,
 		previewData?: Uint8Array,
 		previewWidth?: number,
 		previewHeight?: number,
@@ -2384,7 +2422,7 @@ export class MagickState {
 		this.processedWidth = newWidth;
 		this.processedHeight = newHeight;
 		this.hasUnsavedEdits = true;
-		this.markPreviewFresh();
+		this.markPreviewFresh(settings);
 
 		const baseName = basenameWithoutExtension(this.originalName);
 		this.processedImageName = buildOutputFilename({
