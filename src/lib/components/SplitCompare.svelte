@@ -74,32 +74,46 @@
 	});
 
 	let handlePct = $state(50);
-	let dragging = $state(false);
 	let containerRef = $state<HTMLDivElement | null>(null);
-
-	function pctFromClientX(clientX: number): number {
-		if (!containerRef) return 50;
-		const rect = containerRef.getBoundingClientRect();
-		const pct = ((clientX - rect.left) / rect.width) * 100;
-		return Math.max(0, Math.min(100, pct));
-	}
+	let drag = $state<{ pointerId: number; startX: number; startPct: number } | null>(null);
+	const id = $props.id();
 
 	function onHandlePointerDown(e: PointerEvent) {
-		if (!e.isPrimary) return;
+		if (!e.isPrimary || e.button !== 0 || drag) return;
 		e.preventDefault();
 		e.stopPropagation();
-		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-		dragging = true;
-		handlePct = pctFromClientX(e.clientX);
+		const handle = e.currentTarget as HTMLElement;
+		handle.focus({ preventScroll: true });
+		handle.setPointerCapture(e.pointerId);
+		drag = { pointerId: e.pointerId, startX: e.clientX, startPct: handlePct };
 	}
 
 	function onPointerMove(e: PointerEvent) {
-		if (!dragging) return;
-		handlePct = pctFromClientX(e.clientX);
+		if (drag?.pointerId !== e.pointerId || !containerRef) return;
+		const width = containerRef.getBoundingClientRect().width;
+		if (width > 0) {
+			setHandlePct(drag.startPct + ((e.clientX - drag.startX) / width) * 100);
+		}
 	}
 
-	function onPointerUp() {
-		dragging = false;
+	function onPointerUp(e: PointerEvent) {
+		if (drag?.pointerId === e.pointerId) drag = null;
+	}
+
+	function setHandlePct(pct: number) {
+		handlePct = Math.max(0, Math.min(100, pct));
+	}
+
+	function onKeyDown(e: KeyboardEvent) {
+		const step = e.shiftKey ? 10 : 2;
+		if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setHandlePct(handlePct - step);
+		else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setHandlePct(handlePct + step);
+		else if (e.key === 'PageDown') setHandlePct(handlePct - 10);
+		else if (e.key === 'PageUp') setHandlePct(handlePct + 10);
+		else if (e.key === 'Home') setHandlePct(0);
+		else if (e.key === 'End') setHandlePct(100);
+		else return;
+		e.preventDefault();
 	}
 </script>
 
@@ -140,6 +154,7 @@
 	style="left: {handlePct}%"
 	role="slider"
 	aria-label="Original and processed image split"
+	aria-describedby={`${id}-before ${id}-after`}
 	aria-orientation="horizontal"
 	aria-valuenow={Math.round(handlePct)}
 	aria-valuemin={0}
@@ -155,17 +170,10 @@
 	ontouchmove={(e) => e.stopPropagation()}
 	ontouchend={(e) => e.stopPropagation()}
 	ontouchcancel={(e) => e.stopPropagation()}
-	onkeydown={(e) => {
-		if (e.key === 'ArrowLeft') handlePct = Math.max(0, handlePct - 2);
-		else if (e.key === 'ArrowRight') handlePct = Math.min(100, handlePct + 2);
-		else if (e.key === 'Home') handlePct = 0;
-		else if (e.key === 'End') handlePct = 100;
-		else return;
-		e.preventDefault();
-	}}
+	onkeydown={onKeyDown}
 >
 	<div
-		class="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 bg-foreground/60 {dragging
+		class="absolute inset-y-0 left-1/2 w-1 -translate-x-1/2 bg-foreground/60 {drag
 			? 'bg-foreground'
 			: ''}"
 	></div>
@@ -180,12 +188,14 @@
 
 <!-- Labels -->
 <div
+	id={`${id}-before`}
 	class="pointer-events-none absolute top-3 z-30 border border-divider bg-chrome px-2 py-1 font-mono text-[11px] text-muted-foreground"
 	style="left: 12px"
 >
 	[ Before ]
 </div>
 <div
+	id={`${id}-after`}
 	class="pointer-events-none absolute top-3 z-30 border border-divider bg-chrome px-2 py-1 font-mono text-[11px] text-muted-foreground"
 	style="right: 12px"
 >
