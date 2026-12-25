@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { initializeImageMagick } from '@imagemagick/magick-wasm';
 import sharp from 'sharp';
+import { isNativeAvailable, processNative } from '../electron/magick-native.cjs';
+import { buildNativeMagickArgs } from '../src/lib/magick-args';
+import { buildNativeProcessingPlan } from '../src/lib/native-plan';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { processImageSync, readCropPreview } from '../src/lib/magick-process';
 import { DEFAULT_SETTINGS } from '../src/lib/useMagick.svelte';
@@ -65,5 +68,59 @@ describe('Visual crop source', () => {
 		const output = await sharp(result.data).removeAlpha().raw().toBuffer();
 		expect([...output.subarray(0, 3)]).toEqual([0, 255, 0]);
 		expect([...output.subarray(-3)]).toEqual([0, 255, 0]);
+	});
+});
+
+describe.skipIf(!isNativeAvailable())('Native visual crop source', () => {
+	it('retains full oriented coordinates when the crop preview is downsampled', async () => {
+		const inputData = await sharp({
+			create: { width: 64, height: 32, channels: 3, background: '#093' }
+		})
+			.jpeg()
+			.withMetadata({ orientation: 6 })
+			.toBuffer();
+		const payload = {
+			inputName: 'oriented.jpg',
+			inputData,
+			outputExtension: 'png',
+			outputFormat: 'PNG'
+		};
+		const preview = await processNative({
+			...payload,
+			args: ['-auto-orient', '-resize', '16x16>'],
+			orientation: 6,
+			previewOnly: true,
+			previewMaxEdge: 16
+		});
+		expect(preview).toMatchObject({
+			logicalWidth: 32,
+			logicalHeight: 64,
+			previewWidth: 8,
+			previewHeight: 16
+		});
+		expect(preview.previewData).toHaveLength(8 * 16 * 4);
+
+		const settings = {
+			...DEFAULT_SETTINGS,
+			cropX: 26,
+			cropY: 56,
+			cropW: 6,
+			cropH: 8,
+			rotate: '90' as const,
+			imageFormat: 'PNG'
+		};
+		const { args } = buildNativeMagickArgs(settings, {
+			width: 64,
+			height: 32,
+			orientation: 6,
+			inputName: payload.inputName
+		});
+		const output = await processNative({
+			...payload,
+			args,
+			orientation: 6,
+			plan: buildNativeProcessingPlan(settings, payload.inputName)
+		});
+		expect(output).toMatchObject({ width: 8, height: 6 });
 	});
 });
